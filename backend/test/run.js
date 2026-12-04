@@ -12,6 +12,7 @@ const tests = [
   ["./aspect_angles.test", require("./aspect_angles.test")],
   ["./profile_lifecycle.test", require("./profile_lifecycle.test")],
   ["./profile_switch_flow.test", require("./profile_switch_flow.test")],
+  ["./wheel_selection.test", require("./wheel_selection.test")],
   ["./interpretive_depth.test", require("./interpretive_depth.test")],
   ["./register_evaluation.test", require("./register_evaluation.test")],
   ["./integration_assignments.test", require("./integration_assignments.test")],

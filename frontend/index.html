@@ -2069,6 +2069,7 @@
     </style>
 
     <script src="profile_lifecycle.js"></script>
+    <script src="wheel_selection.js"></script>
     <script>
       const LAYOUT_STORAGE_KEY = "astroguideWorkspaceLayout";
       function workspaceLayoutMode() {
@@ -5103,64 +5104,6 @@
         const chartWheel = document.getElementById("chart-wheel-container");
         if (!chartWheel) return;
 
-        /**
-         * Map elementFromPoint hit to the node D3 actually listens on (groups for planets/signs;
-         * lines for aspects/house cusps — aspect g is empty of geometry).
-         */
-        function resolveLoupeHoverTarget(rawEl, svgRoot) {
-          if (!rawEl || !svgRoot || !svgRoot.contains(rawEl)) return null;
-          if (rawEl.closest(".chart-wheel-loupe")) return null;
-          if (rawEl.closest(".chart-tooltip")) return null;
-          if (rawEl.classList && rawEl.classList.contains("aspect-hit-overlay"))
-            return rawEl;
-          if (rawEl.closest("g.aspect-group")) return rawEl;
-          const g = rawEl.closest(
-            "g.planet-group, g.house-group, g.sign-group, g.ac-group, g.mc-group, g.dc-group, g.ic-group",
-          );
-          if (g) return g;
-          return rawEl;
-        }
-
-        function dispatchLoupeEnter(el, probeX, probeY) {
-          const me = {
-            bubbles: false,
-            cancelable: true,
-            clientX: probeX,
-            clientY: probeY,
-            view: window,
-          };
-          el.dispatchEvent(new MouseEvent("mouseenter", me));
-          el.dispatchEvent(
-            new MouseEvent("mouseover", {
-              bubbles: true,
-              cancelable: true,
-              clientX: probeX,
-              clientY: probeY,
-              view: window,
-            }),
-          );
-        }
-
-        function dispatchLoupeLeave(el, probeX, probeY) {
-          const me = {
-            bubbles: false,
-            cancelable: true,
-            clientX: probeX,
-            clientY: probeY,
-            view: window,
-          };
-          el.dispatchEvent(new MouseEvent("mouseleave", me));
-          el.dispatchEvent(
-            new MouseEvent("mouseout", {
-              bubbles: true,
-              cancelable: true,
-              clientX: probeX,
-              clientY: probeY,
-              view: window,
-            }),
-          );
-        }
-
         function isMobileChartTab() {
           const main = document.getElementById("main-container");
           return (
@@ -5265,15 +5208,10 @@
           loupeEl.style.top = `${Math.min(Math.max(8, loupeTop), maxT)}px`;
 
           const svgRoot = svgEl;
-          const rawEl = document.elementFromPoint(probeX, probeY);
-          const hoverTarget = resolveLoupeHoverTarget(rawEl, svgRoot);
+          const hoverTarget = preferredHoverTarget(svgRoot, probeX, probeY);
           if (hoverTarget !== lastHoverTarget) {
-            if (lastHoverTarget && svgRoot.contains(lastHoverTarget)) {
-              dispatchLoupeLeave(lastHoverTarget, probeX, probeY);
-            }
-            if (hoverTarget) {
-              dispatchLoupeEnter(hoverTarget, probeX, probeY);
-            }
+            if (lastHoverTarget && lastHoverTarget.unhover) lastHoverTarget.unhover();
+            if (hoverTarget && hoverTarget.hover) hoverTarget.hover();
             lastHoverTarget = hoverTarget;
           }
 
@@ -5327,9 +5265,7 @@
           document.body.classList.remove("chart-wheel-loupe-mode");
           chartWheel.classList.remove("chart-wheel-loupe-active");
           const svgRoot = chartWheel.querySelector("svg");
-          if (lastHoverTarget && svgRoot && svgRoot.contains(lastHoverTarget)) {
-            dispatchLoupeLeave(lastHoverTarget, lastCX, lastCY - OFFSET_Y);
-          }
+          if (lastHoverTarget && lastHoverTarget.unhover) lastHoverTarget.unhover();
           lastHoverTarget = null;
           loupeActive = false;
         }
@@ -5338,25 +5274,9 @@
           const svgRoot = container.querySelector("svg");
           if (!svgRoot || !touch) return;
           const { probeX, probeY } = probeFromTouch(touch);
-          if (lastHoverTarget && svgRoot.contains(lastHoverTarget)) {
-            dispatchLoupeLeave(lastHoverTarget, probeX, probeY);
-          }
+          if (lastHoverTarget && lastHoverTarget.unhover) lastHoverTarget.unhover();
           lastHoverTarget = null;
-          const picked = resolveWheelPick(svgRoot, probeX, probeY);
-          if (picked !== "none") return;
-          const rawEl = document.elementFromPoint(probeX, probeY);
-          const clickTarget = resolveLoupeHoverTarget(rawEl, svgRoot);
-          if (clickTarget) {
-            clickTarget.dispatchEvent(
-              new MouseEvent("click", {
-                bubbles: true,
-                cancelable: true,
-                clientX: probeX,
-                clientY: probeY,
-                view: window,
-              }),
-            );
-          }
+          resolveWheelPick(svgRoot, probeX, probeY);
         }
 
         chartWheel.addEventListener(
@@ -5614,16 +5534,7 @@
         }
 
         function pickLoupeHoverTarget(svgEl, clientX, clientY) {
-          const ranked = rankWheelPickHits(svgEl, clientX, clientY, 12);
-          const body = ranked.find(function (h) {
-            return h.target.kind === "Planet" && h.dist <= 14;
-          });
-          if (body) return body.target;
-          let pool = ranked.filter(function (h) {
-            return h.target.kind === "Aspect" || h.target.isLine;
-          });
-          if (!pool.length) pool = ranked;
-          return pool[0] ? pool[0].target : null;
+          return preferredHoverTarget(svgEl, clientX, clientY);
         }
 
         function setDeskHover(target) {
@@ -5660,13 +5571,8 @@
         }
 
         function activateFromLoupePoint(clientX, clientY, svgEl) {
-          const ranked = rankWheelPickHits(svgEl, clientX, clientY, 9);
-          let pool = ranked.filter(function (h) {
-            return h.target.kind === "Aspect" || h.target.isLine;
-          });
-          if (!pool.length) pool = ranked;
-          if (!pool.length) return false;
-          pool[0].target.activate();
+          const picked = resolveWheelPick(svgEl, clientX, clientY);
+          if (picked === "none") return false;
           hideDesktopLoupe();
           return true;
         }
@@ -5689,11 +5595,6 @@
           loupeEl.addEventListener("click", function (e) {
             e.preventDefault();
             e.stopPropagation();
-            if (lastDeskHover) {
-              lastDeskHover.activate();
-              hideDesktopLoupe();
-              return;
-            }
             const mapped = loupeClickToClient(e.clientX, e.clientY);
             if (!mapped) return;
             activateFromLoupePoint(mapped.clientX, mapped.clientY, mapped.svgEl);
@@ -5805,6 +5706,11 @@
             }
             if (typeof wheelPickState.clearDeskLoupeDelay === "function") {
               wheelPickState.clearDeskLoupeDelay();
+            }
+            if (svgEl.contains(e.target)) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              resolveWheelPick(svgEl, e.clientX, e.clientY);
             }
           },
           true,
@@ -6293,24 +6199,6 @@
         wheelPickState.targets.push(target);
       }
 
-      function distPoint(x1, y1, x2, y2) {
-        return Math.hypot(x2 - x1, y2 - y1);
-      }
-
-      function closestOnSegment(px, py, x1, y1, x2, y2) {
-        const dx = x2 - x1;
-        const dy = y2 - y1;
-        const len2 = dx * dx + dy * dy;
-        if (len2 === 0) {
-          return { x: x1, y: y1, dist: distPoint(px, py, x1, y1) };
-        }
-        let t = ((px - x1) * dx + (py - y1) * dy) / len2;
-        t = Math.max(0, Math.min(1, t));
-        const x = x1 + t * dx;
-        const y = y1 + t * dy;
-        return { x, y, dist: distPoint(px, py, x, y) };
-      }
-
       function clientToWheelXY(svgEl, clientX, clientY) {
         const box = svgEl.getBoundingClientRect();
         const vb = svgEl.viewBox && svgEl.viewBox.baseVal;
@@ -6332,50 +6220,14 @@
         };
       }
 
-      function rankWheelPickHits(svgEl, clientX, clientY, lineLimit) {
+      function rankWheelPickHits(svgEl, clientX, clientY) {
         if (!svgEl || !wheelPickState.targets.length) return [];
         const { x, y } = clientToWheelXY(svgEl, clientX, clientY);
-        const hits = [];
-        const dead = wheelPickState.innerRadius * 0.7;
-        const lineR =
-          lineLimit != null ? lineLimit : wheelPickState.lineRadius;
-        for (const t of wheelPickState.targets) {
-          let dist;
-          let nearPt = null;
-          if (t.isLine) {
-            nearPt = closestOnSegment(x, y, t.x1, t.y1, t.x2, t.y2);
-            if (t.kind === "Aspect" && Math.hypot(nearPt.x, nearPt.y) < dead) {
-              continue;
-            }
-            dist = nearPt.dist;
-          } else {
-            dist = distPoint(x, y, t.x, t.y);
-            nearPt = { x: t.x, y: t.y, dist: dist };
-          }
-          const limit =
-            t.threshold != null && lineLimit == null
-              ? t.threshold
-              : t.isLine
-                ? lineR
-                : wheelPickState.pointRadius;
-          if (dist <= limit) {
-            hits.push({ target: t, dist: dist, near: nearPt });
-          }
-        }
-        hits.sort((a, b) => {
-          if (a.dist !== b.dist) return a.dist - b.dist;
-          const rank = { Planet: 0, Angle: 1, Aspect: 2, Sign: 3, House: 4 };
-          return (rank[a.target.kind] || 9) - (rank[b.target.kind] || 9);
+        return rankWheelTargets(wheelPickState.targets, x, y, {
+          deadRadius: wheelPickState.innerRadius * 0.7,
+          lineRadius: wheelPickState.lineRadius,
+          pointRadius: wheelPickState.pointRadius,
         });
-        const seen = new Set();
-        const unique = [];
-        for (const h of hits) {
-          const key = h.target.kind + "|" + h.target.query;
-          if (seen.has(key)) continue;
-          seen.add(key);
-          unique.push(h);
-        }
-        return unique;
       }
 
       function collectWheelPickHits(svgEl, clientX, clientY) {
@@ -6385,22 +6237,7 @@
       }
 
       function preferredHoverTarget(svgEl, clientX, clientY) {
-        const ranked = rankWheelPickHits(svgEl, clientX, clientY);
-        if (!ranked.length) return null;
-        const point = ranked.find(function (h) {
-          return (
-            !h.target.isLine &&
-            (h.target.kind === "Planet" ||
-              h.target.kind === "Sign" ||
-              h.target.kind === "House")
-          );
-        });
-        if (point) return point.target;
-        const angle = ranked.find(function (h) {
-          return h.target.kind === "Angle";
-        });
-        if (angle) return angle.target;
-        return ranked[0].target;
+        return wheelPickCandidates(rankWheelPickHits(svgEl, clientX, clientY))[0] || null;
       }
 
       function pickKey(t) {
@@ -6468,10 +6305,14 @@
       }
 
       function resolveWheelPick(svgEl, clientX, clientY) {
-        const ranked = rankWheelPickHits(svgEl, clientX, clientY);
-        if (!ranked.length) return "none";
-        if (ranked[0].target.askable === false) return "none";
-        ranked[0].target.activate();
+        const candidates = wheelPickCandidates(rankWheelPickHits(svgEl, clientX, clientY));
+        if (!candidates.length) return "none";
+        if (candidates.length > 1) {
+          showWheelPickMenu(candidates, clientX, clientY);
+          return "many";
+        }
+        hideWheelPickMenu();
+        candidates[0].activate();
         return "one";
       }
 
@@ -6591,19 +6432,31 @@
             wheelTipKey = key;
             wheelTipTimer = setTimeout(place, wheelProfile.tooltipDelayMs);
           }
+          let activeWheelHover = null;
+          function clearWheelHover() {
+            if (activeWheelHover && activeWheelHover.unhover) activeWheelHover.unhover();
+            activeWheelHover = null;
+          }
           container.onpointermove = function (e) {
             if (e.pointerType === "touch") return;
             if (wheelPickState.deskPark) {
+              clearWheelHover();
               hideWheelTooltip();
               return;
             }
             if (wheelPickState.menuEl && !wheelPickState.menuEl.hidden) {
+              clearWheelHover();
               hideWheelTooltip();
               return;
             }
             const svgEl = container.querySelector("svg");
             if (!svgEl) return;
             const target = preferredHoverTarget(svgEl, e.clientX, e.clientY);
+            if (target !== activeWheelHover) {
+              clearWheelHover();
+              activeWheelHover = target;
+              if (target && target.hover) target.hover();
+            }
             if (!target) {
               hideWheelTooltip();
               return;
@@ -6612,6 +6465,7 @@
           };
           container.onpointerleave = function (e) {
             if (e.relatedTarget && container.contains(e.relatedTarget)) return;
+            clearWheelHover();
             hideWheelTooltip();
           };
           const svgPad = isMobileChart ? 0 : wheelProfile.svgPad || 0;
@@ -7367,7 +7221,7 @@
             const ASPECT_HIT_STROKE_BASE = wheelProfile.aspectHit;
             const ASPECT_HIT_STROKE_HOVER = wheelProfile.aspectHitHi;
 
-            // Build list, sort by chord length (short segments drawn first in DOM; overlay hit lines are appended later in reverse so shorter aspects stack on top for picking)
+            // Build list, sort by chord length for drawing. Picking uses geometric distance, not overlay stacking order.
             const aspectDrawList = [];
             wheelAspects.forEach((aspect) => {
               if (
@@ -7622,10 +7476,8 @@
                   .text(
                     `${aspect.planet1} ${aspect.aspect} ${aspect.planet2} — click to ask about this aspect`,
                   );
-                hitArea
-                  .on("mouseenter", handleAspectEnter)
-                  .on("mouseleave", handleAspectLeave)
-                  .on("click", aspectClickQuery);
+                // Pointer feedback and activation are resolved geometrically
+                // at the wheel, not by whichever wide overlay is on top.
               });
             });
           }
