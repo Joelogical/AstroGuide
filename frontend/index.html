@@ -2612,11 +2612,15 @@
           )
         )
           return;
+        invalidateProfileWrites(profileId);
+        const wasActive = getActiveProfileId() === profileId;
         const profiles = getChartProfiles().filter((p) => p.id !== profileId);
         setChartProfiles(profiles);
-        const wasActive = getActiveProfileId() === profileId;
         if (profiles.length === 0) {
           setActiveProfileId(null);
+          cancelPendingChipReveal();
+          cancelOutgoingChatMotion();
+          hideSpinner();
           renderProfileDropdown();
           const container = document.getElementById("chart-wheel-container");
           if (container) container.innerHTML = "";
@@ -2626,8 +2630,8 @@
           return;
         }
         if (wasActive) {
-          setActiveProfileId(profiles[0].id);
           switchToProfile(profiles[0].id);
+          return;
         }
         renderProfileDropdown();
         closeHeaderDropdown(document.getElementById("profile-dropdown"));
@@ -2763,8 +2767,7 @@
       }
 
       function switchToProfile(profileId, wheelAnim) {
-        const current = getActiveProfile();
-        if (current && current.id === profileId) {
+        if (!profileSwitchShouldApply(getActiveProfileId(), profileId)) {
           closeHeaderDropdown(document.getElementById("profile-dropdown"));
           return;
         }
@@ -2777,6 +2780,7 @@
 
       function applyProfileSwitch(profileId, wheelAnim) {
         cancelPendingChipReveal();
+        cancelOutgoingChatMotion();
         hideSpinner();
         const profiles = getChartProfiles();
         const current = getActiveProfile();
@@ -3906,9 +3910,9 @@
       const botMessageQueue = [];
       let isTyping = false;
 
-      function queueBotMessage(message, isUser = false, fromQueue = false) {
+      function queueBotMessage(message, isUser = false, fromQueue = false, guard) {
         return new Promise((resolve) => {
-          botMessageQueue.push({ message, resolve });
+          botMessageQueue.push({ message, resolve, guard: guard });
           setTimeout(processBotQueue, 0);
         });
       }
@@ -3916,10 +3920,16 @@
       async function processBotQueue() {
         if (isTyping || botMessageQueue.length === 0) return;
         isTyping = true;
-        const { message, resolve } = botMessageQueue.shift();
-        await addMessage(message, false, true);
+        const item = botMessageQueue.shift();
+        if (typeof item.guard === "function" && !item.guard()) {
+          isTyping = false;
+          item.resolve();
+          setTimeout(processBotQueue, 0);
+          return;
+        }
+        await addMessage(item.message, false, true, item.guard);
         isTyping = false;
-        resolve();
+        item.resolve();
         setTimeout(processBotQueue, 0);
       }
 
@@ -4292,8 +4302,12 @@
         startOutgoingSend(row, chip, "chip-slam", "follow-up-chip-slam");
       }
 
-      function addMessage(message, isUser = false, fromQueue = false) {
+      function addMessage(message, isUser = false, fromQueue = false, guard) {
         return new Promise((resolve) => {
+          if (!isUser && typeof guard === "function" && !guard()) {
+            resolve();
+            return;
+          }
           const messageDiv = document.createElement("div");
           messageDiv.className = `message ${isUser ? "user-message" : "bot-message"}`;
 
@@ -4355,15 +4369,19 @@
             if (!spinOwner || spinOwner !== spinnerOwner) return;
             hideSpinner();
           }
+          function requestStillOnScreen() {
+            return chatTurnStillVisible({
+              activeProfileId: getActiveProfileId(),
+              requestProfileId: requestProfileId,
+              currentGeneration: currentProfileWriteGeneration(requestProfileId),
+              generation: requestGeneration,
+              epoch: conversationRenderEpoch,
+              epochAtSend: domEpochAtSend,
+            });
+          }
           async function say(text) {
-            if (getActiveProfileId() !== requestProfileId) return;
-            if (
-              currentProfileWriteGeneration(requestProfileId) !==
-              requestGeneration
-            ) {
-              return;
-            }
-            await queueBotMessage(text);
+            if (!requestStillOnScreen()) return;
+            await queueBotMessage(text, false, false, requestStillOnScreen);
           }
           console.log("[HANDLE] User sent message:", message);
           chatMessages
@@ -4718,17 +4736,6 @@
                 requestProfileId,
               );
 
-              if (data.isFactual || treatAsFactual) {
-                const wait = Math.max(
-                  0,
-                  FACTUAL_PAUSE_MS - (performance.now() - sentAt),
-                );
-                if (wait) {
-                  await new Promise(function (resolve) {
-                    setTimeout(resolve, wait);
-                  });
-                }
-              }
               const followUps =
                 Array.isArray(data.followUpSuggestions) &&
                 data.followUpSuggestions.length
@@ -4736,24 +4743,70 @@
                   : data.followUpQuestion
                     ? [data.followUpQuestion]
                     : [];
-              if (
-                target.render &&
-                conversationRenderEpoch === domEpochAtSend
-              ) {
-                await say(data.response);
-                appendFollowUpSuggestionChips(followUps);
-              } else if (target.render) {
-                saveActiveProfilePendingFollowUps(
-                  followUps,
-                  requestProfileId,
-                );
-                renderConversation(profileById(requestProfileId));
-              } else {
-                saveActiveProfilePendingFollowUps(
-                  followUps,
-                  requestProfileId,
-                );
-              }
+              await deliverChatTurn({
+                pause: async function () {
+                  if (!(data.isFactual || treatAsFactual)) return;
+                  const wait = Math.max(
+                    0,
+                    FACTUAL_PAUSE_MS - (performance.now() - sentAt),
+                  );
+                  if (wait) {
+                    await new Promise(function (resolve) {
+                      setTimeout(resolve, wait);
+                    });
+                  }
+                },
+                readTarget: function () {
+                  return inFlightTargetFor(
+                    requestProfileId,
+                    requestGeneration,
+                    requestChartKey,
+                  );
+                },
+                view: function () {
+                  return {
+                    activeProfileId: getActiveProfileId(),
+                    requestProfileId: requestProfileId,
+                    currentGeneration:
+                      currentProfileWriteGeneration(requestProfileId),
+                    generation: requestGeneration,
+                    epoch: conversationRenderEpoch,
+                    epochAtSend: domEpochAtSend,
+                  };
+                },
+                revealText: function () {
+                  return say(data.response);
+                },
+                storeChips: function () {
+                  saveActiveProfilePendingFollowUps(
+                    followUps,
+                    requestProfileId,
+                  );
+                },
+                hasChips: followUps.length > 0,
+                scheduleChipReveal: function (done) {
+                  cancelPendingChipReveal();
+                  whenBotReplyEndVisible(function () {
+                    pendingChipTimer = setTimeout(function () {
+                      pendingChipTimer = null;
+                      done();
+                    }, CHIP_REVEAL_DELAY_MS);
+                  });
+                },
+                showChips: function () {
+                  appendFollowUpSuggestionChips(followUps, {
+                    persist: false,
+                    delay: 0,
+                    profileId: requestProfileId,
+                    generation: requestGeneration,
+                    epochAtSend: domEpochAtSend,
+                  });
+                },
+                showStored: function () {
+                  if (getActiveProfileId() !== requestProfileId) return;
+                  renderConversation(profileById(requestProfileId));
+                },
+              });
             } catch (error) {
               console.error("Error:", error);
               const openedAsFile = location.protocol === "file:";
@@ -4827,21 +4880,47 @@
         }
       }
 
+      function cancelOutgoingChatMotion() {
+        sendMotionPending = false;
+        sendMotionWaiters = [];
+        spinnerWanted = false;
+        if (pendingChipEaseTimer) {
+          clearTimeout(pendingChipEaseTimer);
+          pendingChipEaseTimer = null;
+        }
+        if (feedScrollAnim) {
+          cancelAnimationFrame(feedScrollAnim);
+          feedScrollAnim = null;
+        }
+      }
+
       /** LLM-written invitations; tap keeps the chip in the transcript, then asks. */
       function appendFollowUpSuggestionChips(suggestions, opts) {
         const list = Array.isArray(suggestions)
           ? suggestions.filter((s) => s && String(s).trim())
           : [];
+        const ownerId = opts && opts.profileId ? opts.profileId : "";
+        function chipsStillCurrent() {
+          if (!ownerId) return true;
+          return chatTurnStillVisible({
+            activeProfileId: getActiveProfileId(),
+            requestProfileId: ownerId,
+            currentGeneration: currentProfileWriteGeneration(ownerId),
+            generation: opts.generation,
+            epoch: conversationRenderEpoch,
+            epochAtSend: opts.epochAtSend,
+          });
+        }
         if (!list.length || !chatMessages) return;
-        if (!opts || opts.persist !== false) {
-          saveActiveProfilePendingFollowUps(list);
+        if ((!opts || opts.persist !== false) && chipsStillCurrent()) {
+          saveActiveProfilePendingFollowUps(list, ownerId || undefined);
         }
         cancelPendingChipReveal();
         const delay =
           opts && opts.delay != null ? opts.delay : CHIP_REVEAL_DELAY_MS;
 
         function reveal() {
-          if (!chatMessages) return;
+          if (!chatMessages || !chipsStillCurrent()) return;
           chatMessages
             .querySelectorAll(".follow-up-suggestions")
             .forEach((el) => el.remove());
@@ -4891,6 +4970,8 @@
         if (!id) return;
         invalidateProfileWrites(id);
         cancelPendingChipReveal();
+        cancelOutgoingChatMotion();
+        hideSpinner();
         const patch = clearedConversationPatch();
         saveActiveProfileConversation(patch.conversationHistory, id);
         saveActiveProfileRoutingState(patch.routingState, id);
@@ -5999,6 +6080,8 @@
               if (active && active.id === idBeingEdited) {
                 if (identityChanged) {
                   cancelPendingChipReveal();
+                  cancelOutgoingChatMotion();
+                  hideSpinner();
                   renderConversation(getActiveProfile());
                 }
                 applyActiveChartDisplayChange(
@@ -6035,7 +6118,6 @@
             const profiles = getChartProfiles();
             profiles.push(newProfile);
             setChartProfiles(profiles);
-            setActiveProfileId(newProfile.id);
             document
               .getElementById("add-profile-modal")
               .classList.add("hidden");
@@ -6043,10 +6125,16 @@
             setBirthTimeUnknownUI(false);
             setFormChartSystem("modern");
             renderProfileDropdown();
-            switchToProfile(newProfile.id, {
-              fadeInAsteroids:
-                selectedChartSystem === "traditional" ? [] : selectedAsteroids,
-            });
+            if (
+              profileSwitchShouldApply(getActiveProfileId(), newProfile.id)
+            ) {
+              switchToProfile(newProfile.id, {
+                fadeInAsteroids:
+                  selectedChartSystem === "traditional"
+                    ? []
+                    : selectedAsteroids,
+              });
+            }
           } catch (err) {
             alert("Error: " + (err.message || "Could not add profile."));
           }
