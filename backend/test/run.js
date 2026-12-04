@@ -3,6 +3,7 @@ const tests = [
   ["./architecture.test", require("./architecture.test")],
   ["./progression_baseline.test", require("./progression_baseline.test")],
   ["./intent_router.test", require("./intent_router.test")],
+  ["./general_question.test", require("./general_question.test")],
   ["./knowledge_retrieval.test", require("./knowledge_retrieval.test")],
   ["./prompt_assembly.test", require("./prompt_assembly.test")],
   ["./swiss.test", require("./swiss.test")],

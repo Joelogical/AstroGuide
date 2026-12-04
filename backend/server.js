@@ -51,6 +51,7 @@ const {
   nextConversationState,
 } = require("./conversation_state");
 const { selectInterpretiveDepth } = require("./interpretive_depth");
+const { isGeneralAstrologyQuestion } = require("./general_question");
 const { buildAnalysisState } = require("./analysis_state");
 const {
   historyBeforeCurrentTurn,
@@ -707,29 +708,12 @@ app.post("/api/chat", (req, res) => {
         }
       }
 
-      // ⚠️ CHECK FOR GENERAL ASTROLOGY QUESTIONS FIRST (before any chart processing)
-      // This ensures we handle general questions without any chart context
-      const lowerMessage = message.toLowerCase().trim();
-
-      // Pattern: "what does [planet] in [sign]" = general question
-      const isGeneralQuestionPattern =
-        (lowerMessage.includes("what does") ||
-          lowerMessage.includes("tell me about") ||
-          lowerMessage.includes("explain") ||
-          lowerMessage.includes("what is") ||
-          lowerMessage.includes("what are")) &&
-        (lowerMessage.match(
-          /\b(venus|sun|moon|mercury|mars|jupiter|saturn|uranus|neptune|pluto)\b/i,
-        ) ||
-          lowerMessage.match(
-            /\b(scorpio|aries|taurus|gemini|cancer|leo|virgo|libra|sagittarius|capricorn|aquarius|pisces)\b/i,
-          )) &&
-        !lowerMessage.includes("my ") &&
-        !lowerMessage.includes("my chart") &&
-        !lowerMessage.includes("my birth") &&
-        !lowerMessage.includes("my venus") &&
-        !lowerMessage.includes("my sun") &&
-        !lowerMessage.includes("my moon");
+      // Keep explicit educational questions general, but let a validated
+      // natal conversation switch subjects before entering the general path.
+      const isGeneralQuestionPattern = isGeneralAstrologyQuestion({
+        message,
+        validatedState: activeRoutingState,
+      });
 
       if (isGeneralQuestionPattern) {
         console.log(
@@ -1436,24 +1420,10 @@ app.post("/api/test-general-question", (req, res) => {
   }
 
   const lowerMessage = message.toLowerCase().trim();
-  const isGeneralQuestionPattern =
-    (lowerMessage.includes("what does") ||
-      lowerMessage.includes("tell me about") ||
-      lowerMessage.includes("explain") ||
-      lowerMessage.includes("what is") ||
-      lowerMessage.includes("what are")) &&
-    (lowerMessage.match(
-      /\b(venus|sun|moon|mercury|mars|jupiter|saturn|uranus|neptune|pluto)\b/i,
-    ) ||
-      lowerMessage.match(
-        /\b(scorpio|aries|taurus|gemini|cancer|leo|virgo|libra|sagittarius|capricorn|aquarius|pisces)\b/i,
-      )) &&
-    !lowerMessage.includes("my ") &&
-    !lowerMessage.includes("my chart") &&
-    !lowerMessage.includes("my birth") &&
-    !lowerMessage.includes("my venus") &&
-    !lowerMessage.includes("my sun") &&
-    !lowerMessage.includes("my moon");
+  const isGeneralQuestionPattern = isGeneralAstrologyQuestion({
+    message,
+    validatedState: validateConversationState(req.body.routingState, req.body.birthChart),
+  });
 
   return res.json({
     message: message,
