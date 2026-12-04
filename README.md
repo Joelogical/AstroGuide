@@ -96,6 +96,56 @@ AstroGuide/
 
 Auth is in-memory for local use. Profiles and charts live in the browser.
 
+## Experimental semantic routing (observation only)
+
+The semantic adapter uses the existing OpenAI client. It is a prototype of the
+role called “JEV” in earlier discussions; no external JEV package has been identified
+or installed. It cannot control routing, write profile data, or advance coverage.
+
+It is **off by default**. Only `SEMANTIC_ROUTING_MODE=shadow` enables observations;
+other values, including `active`, keep it off. No `.env` changes are required to
+run the application normally. When enabled, ambiguous requests are observed
+asynchronously before the general-question gate. Existing deterministic decisions
+and replies remain authoritative, and recognized facts, predictions, explicit
+subjects, and chart-aspect selections are skipped.
+
+Optional environment settings:
+
+```text
+SEMANTIC_ROUTING_MODE=shadow
+SEMANTIC_SHADOW_MODEL=gpt-4o
+SEMANTIC_SHADOW_TIMEOUT_MS=2500
+SEMANTIC_SHADOW_MAX_CALLS=20
+```
+
+The call limit is per server process, not a currency budget; restart resets it.
+The adapter allows one observation at a time, disables retries, and limits output
+tokens. Calls in flight may still incur provider charges even when timed out.
+The bounded input includes the message, up to ten short conversation entries,
+validated subject/coverage and allowlisted chart identifiers. It excludes the raw
+chart object and credentials configuration; message text may itself contain personal
+details. Enabling shadow mode sends this additional context
+to the existing OpenAI account. Console records contain comparison metadata,
+not message text, history, evidence spans, or chart facts.
+
+Proposals must match the request/chart token and the chart whitelist. Unsupported
+subjects, malformed JSON, inconsistent fields, refusal, and timeout are discarded.
+Even valid proposals are never applied. There is no active mode and no confidence
+threshold that can override the current router. Profile-generation binding and
+additional acceptance tests would be required before any future active adapter.
+
+For an explicit four-case **synthetic** live smoke evaluation:
+
+```bash
+node backend/evaluate_semantic_shadow.js --live
+```
+
+Without `--live`, that script makes no API calls. Its live evaluation has a
+four-call cap and a ten-second timeout. This is a provider/schema smoke check,
+not evidence of overall conversational quality. Keep evaluation data synthetic
+unless separately authorized, and compare against held-out labeled examples
+before considering any active rollout.
+
 ## License
 
 MIT

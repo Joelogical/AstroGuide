@@ -52,6 +52,12 @@ const {
 } = require("./conversation_state");
 const { selectInterpretiveDepth } = require("./interpretive_depth");
 const { isGeneralAstrologyQuestion } = require("./general_question");
+const { createSemanticShadow } = require("./semantic_shadow");
+const semanticShadow = createSemanticShadow({
+  client: openai,
+  env: process.env,
+  onRecord: record => console.log("[SEMANTIC_SHADOW]", JSON.stringify(record)),
+});
 const { buildAnalysisState } = require("./analysis_state");
 const {
   historyBeforeCurrentTurn,
@@ -714,6 +720,18 @@ app.post("/api/chat", (req, res) => {
         message,
         validatedState: activeRoutingState,
       });
+      if (semanticShadow.enabled) {
+        // Observation runs independently. Its result is never read by the
+        // response pipeline and cannot update subject, coverage, or routing.
+        void semanticShadow.observe({
+          message,
+          history: conversationHistory,
+          chart: readingChart,
+          validatedState: activeRoutingState,
+          generalQuestion: isGeneralQuestionPattern,
+          deterministicRoute: routeChatIntent({ message, history: conversationHistory, validatedState: activeRoutingState }),
+        }).catch(() => {});
+      }
 
       if (isGeneralQuestionPattern) {
         console.log(
