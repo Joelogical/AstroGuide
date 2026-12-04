@@ -65,9 +65,18 @@ function hasAuthoritativeChartSelection(message) {
 function isClarificationOrDisagreement(message) {
   const t = normalizeUtterance(message);
   if (!t || hasAuthoritativeChartSelection(message)) return false;
-  return /^(what do you mean|what does that mean|can you clarify|could you clarify|please clarify|i dont understand|i do not understand|i dont get it|huh|come again|say that again|can you rephrase|i disagree|i dont agree|i do not agree|thats wrong|thats not right|that is wrong|that is not right|thats incorrect|i dont think so|that doesnt make sense|that does not make sense|no thats wrong|no thats not right)$/.test(
-    t,
-  );
+  // Treat a compound repair as one turn, but do not swallow an unrelated
+  // question or explicit request to explore a new subject/dimension.
+  const clauses = String(message || "")
+    .split(/[.!?;,:\u2014\u2013]+/)
+    .map(normalizeUtterance)
+    .filter(Boolean);
+  return clauses.length > 0 && clauses.every(function (clause) {
+    if (/^(what do you mean|what does that mean|can you clarify|could you clarify|please clarify|i dont understand|i do not understand|i dont get it|huh|come again|say that again|can you rephrase|i disagree|i dont agree|i do not agree|thats wrong|thats not right|that is wrong|that is not right|thats incorrect|i dont think so|that doesnt make sense|that does not make sense|no thats wrong|no thats not right)$/.test(clause)) {
+      return true;
+    }
+    return /^(?:(?:can|could|would) you )?(?:please )?(?:explain|clarify|rephrase|repeat)(?: (?:that|it))?(?: (?:again|more simply|more clearly|in simpler terms|in plain language))?$/.test(clause);
+  });
 }
 
 /**

@@ -7,6 +7,9 @@
  */
 function isInterpretiveQuestion(message) {
   const text = String(message || "").toLowerCase();
+  // A placement named inside an invitation to interpret is not a sign lookup.
+  // Keep direct requests such as "Tell me what sign Saturn is in" factual.
+  if (/\b(?:tell me (?:more )?about|describe)\b/.test(text)) return true;
   if (/\bwhy\b/.test(text)) return true;
   if (/\bhow\b/.test(text) && !/\bhow many\b/.test(text)) return true;
   if (/\b(mean|means|meaning)\b/.test(text)) return true;
