@@ -1,9 +1,9 @@
 const assert = require("assert");
 const {
-  shadowConfiguration, buildShadowInput, validateProposal, createSemanticShadow,
+  shadowConfiguration, buildShadowInput, proposalSchema, proposalValidationError, validateProposal, createSemanticShadow,
 } = require("../semantic_shadow");
 const { routeChatIntent } = require("../intent_router");
-const { conversationStateFromRoute } = require("../conversation_state");
+const { conversationStateFromRoute, nextConversationState } = require("../conversation_state");
 const { timedChart, unknownTimeChart, traditionalChart } = require("./fixtures");
 
 function sample(chart = timedChart()) {
@@ -20,7 +20,7 @@ function proposal(context, extra = {}) {
 }
 function fakeClient(makeValue) {
   return { chat: { completions: { create: async (args, options) => {
-    const context = JSON.parse(args.messages[1].content);
+    const context = JSON.parse(args.messages.at(-1).content);
     const value = await makeValue(context, args, options);
     return { choices: [{ finish_reason: "stop", message: { content: typeof value === "string" ? value : JSON.stringify(value) } }] };
   } } } };
@@ -38,6 +38,40 @@ module.exports = async function () {
   const input = sample(), before = JSON.stringify(input);
   const context = buildShadowInput(input);
   assert.ok(validateProposal(proposal(context), context));
+  const topical = buildShadowInput({ ...input, message: "And in close partnerships?" });
+  assert.equal(topical.explicitSubject, null);
+  assert.equal(proposalSchema(topical).properties.action.enum.includes("select_subject"), false);
+  assert.ok(validateProposal(proposal(topical, { action: "continue", lifeTopic: "relationships", evidence: "partnerships" }), topical));
+  assert.equal(validateProposal(proposal(topical, { action: "select_subject", subjectPolicy: "explicit", subjectKey: "house:7", evidence: "" }), topical), null);
+  const wholeState = conversationStateFromRoute(routeChatIntent({ message: "Tell me about my chart" }), input.chart);
+  const whole = buildShadowInput({ ...input, validatedState: wholeState });
+  assert.equal(whole.currentSubject, "chart:whole");
+  const personalState = conversationStateFromRoute(routeChatIntent({ message: "Tell me about myself" }), input.chart);
+  const personal = buildShadowInput({ ...input, validatedState: personalState });
+  assert.equal(personal.currentSubject, "chart:whole");
+  assert.ok(validateProposal(proposal(personal, { subjectKey: "chart:whole", primaryIntent: "PERSONAL_SYNTHESIS" }), personal));
+  assert.equal(validateProposal(proposal(personal, { subjectKey: "chart:whole", primaryIntent: "CHART_ANALYSIS" }), personal), null);
+  assert.ok(validateProposal(proposal(whole, { subjectKey: "chart:whole", primaryIntent: "CHART_ANALYSIS" }), whole));
+  assert.equal(proposalValidationError(proposal(whole, { subjectKey: "chart:whole" }), whole), "subject_intent");
+  let retainedWhole = wholeState;
+  let coherentHistory = [
+    { role: "user", content: "Tell me about my chart" },
+    { role: "assistant", content: "The overall reading combines the chart's major themes." },
+  ];
+  for (let turn = 0; turn < 7; turn++) {
+    const message = "Could you put the overall explanation into everyday language?";
+    const current = buildShadowInput({ ...input, message, history: coherentHistory, validatedState: retainedWhole });
+    assert.equal(current.currentSubject, "chart:whole");
+    assert.equal(current.currentIntent, "CHART_ANALYSIS");
+    assert.ok(validateProposal(proposal(current, { subjectKey: "chart:whole", primaryIntent: "CHART_ANALYSIS", evidence: "everyday language" }), current));
+    const deterministic = routeChatIntent({ message: "What else stands out in the overall picture?", history: coherentHistory, validatedState: retainedWhole });
+    retainedWhole = nextConversationState(deterministic, input.chart, retainedWhole);
+    coherentHistory = [...coherentHistory, { role: "user", content: message },
+      { role: "assistant", content: "Here is a simpler explanation of the overall chart themes." }].slice(-10);
+  }
+  assert.equal(coherentHistory.some(h => h.content === "Tell me about my chart"), false);
+  const absent = buildShadowInput({ ...input, validatedState: null });
+  assert.equal(validateProposal(proposal(absent, { subjectKey: "chart:whole", primaryIntent: "CHART_ANALYSIS" }), absent), null);
   for (const bad of [
     { requestId: "stale" }, { chartToken: "wrong-chart" }, { subjectKey: "planet:made-up" },
     { subjectKey: "planet:venus" }, { subjectPolicy: "none" }, { primaryIntent: "ASPECT" },
@@ -90,7 +124,7 @@ module.exports = async function () {
 
   const env = { SEMANTIC_ROUTING_MODE: "shadow", SEMANTIC_SHADOW_TIMEOUT_MS: "100" };
   const invalid = createSemanticShadow({ env, client: fakeClient(() => "not JSON") });
-  assert.equal((await invalid.observe(input)).status, "invalid");
+  assert.deepEqual(await invalid.observe(input), { status: "invalid", reason: "invalid_json" });
   const abstain = createSemanticShadow({ env, client: fakeClient(ctx => proposal(ctx, {
     action: "abstain", primaryIntent: null, subjectPolicy: "none", subjectKey: null, scope: "unclear", evidence: "",
   })) });
@@ -108,4 +142,26 @@ module.exports = async function () {
   assert.equal(JSON.stringify(input), before);
   const zero = createSemanticShadow({ env: { ...env, SEMANTIC_SHADOW_MAX_CALLS: "0" }, client: fakeClient(() => { throw Error("no call allowed"); }) });
   assert.equal((await zero.observe(input)).status, "budget_exhausted");
+
+  // A profile switch, a newer turn on the same chart, or cancellation must
+  // discard a delayed proposal, even if its chart/request tokens still match.
+  for (const invalidate of ["profile", "turn", "abort", "throw"]) {
+    let currentProfile = "a", currentTurn = 1, failedGuard = false, finish;
+    const controller = new AbortController();
+    const wait = new Promise(resolve => { finish = resolve; });
+    const logged = [];
+    const guarded = createSemanticShadow({ env, onRecord: r => logged.push(r),
+      client: fakeClient(async ctx => { await wait; return proposal(ctx); }) });
+    const pendingGuarded = guarded.observe({ ...input, signal: controller.signal,
+      isCurrent: () => { if (failedGuard) throw Error("guard unavailable"); return currentProfile === "a" && currentTurn === 1; } });
+    if (invalidate === "profile") currentProfile = "b";
+    if (invalidate === "turn") currentTurn++;
+    if (invalidate === "abort") controller.abort();
+    if (invalidate === "throw") failedGuard = true;
+    finish();
+    assert.deepEqual(await pendingGuarded, { status: "stale" });
+    assert.equal(logged[0].action, null);
+    assert.equal(logged[0].status, "stale");
+    assert.equal((await guarded.observe({ ...input, isCurrent: () => false })).status, "stale");
+  }
 };

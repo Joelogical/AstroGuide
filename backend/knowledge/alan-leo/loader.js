@@ -190,6 +190,9 @@ function selectAlanLeoModuleIds(ctx) {
 
   if (wholeChart) {
     add("methodology");
+    const assigned = ctx.chartExploration && ctx.chartExploration.presented || [];
+    if (!unknownTime && assigned.some(id => id.startsWith("house-ruler:"))) add("houses");
+    if (assigned.some(id => id.startsWith("aspect:"))) add("aspects");
     const s = structures || {};
     if (aspectHit || s.aspects) add("aspects");
     if (explicitHouse || houseHit || (s.houses && !unknownTime)) add("houses");
@@ -338,6 +341,7 @@ function buildAlanLeoKnowledgeBlock(runtime) {
     unknownBirthTime: !!(runtime && runtime.unknownBirthTime),
     structures: (runtime && runtime.structures) || null,
     readingConfig: (runtime && runtime.readingConfig) || null,
+    chartExploration: (runtime && runtime.chartExploration) || null,
     progressionPhase:
       runtime &&
       runtime.chartAnalysisProgression &&

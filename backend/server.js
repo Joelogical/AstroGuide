@@ -59,6 +59,11 @@ const semanticShadow = createSemanticShadow({
   onRecord: record => console.log("[SEMANTIC_SHADOW]", JSON.stringify(record)),
 });
 const { buildAnalysisState } = require("./analysis_state");
+const { selectChartExploration, confirmChartExploration } = require("./chart_exploration");
+const { requestsBirthDetails } = require("./chart_reply_guard");
+const { planContinuation, reviewContinuation } = require("./continuation_planner");
+const semanticContentPlanning = process.env.CONTINUATION_PLANNING_MODE === "semantic";
+const { isClarificationOrDisagreement } = require("./intent_router");
 const {
   historyBeforeCurrentTurn,
   continuesEstablishedChartAnalysis,
@@ -902,10 +907,13 @@ app.post("/api/chat", (req, res) => {
         activeRoutingState,
       );
       const wantsInterpretation = wantsChartInterpretation(message);
+      const loadedChartRoute = routeChatIntent({ message, history: conversationHistory,
+        validatedState: activeRoutingState, chartAvailable: !!readingChart?.planets });
 
       // For casual messages, use a simpler system prompt that doesn't push chart information
       if (
         isCasual &&
+        !loadedChartRoute.loadedChartFallback &&
         !wantsInterpretation &&
         !continuesEstablishedChartAnalysis(message, conversationHistory) &&
         !continuesEstablishedChartSubject(
@@ -916,6 +924,7 @@ app.post("/api/chat", (req, res) => {
       ) {
         const casualSystemContent =
           "You are AstroGuide. Stay generally neutral and professional; otherwise respond in a natural, helpful way—no fixed persona script.\n\n" +
+          "A birth chart is already loaded for this request. Never ask for birth date, time, place, or birth details again. If the conversational reference is unclear, ask which point they want expanded, not for their birth data.\n\n" +
           "CASUAL MESSAGES:\n" +
           "Match the user's tone loosely (brief if they're brief). Don't volunteer chart interpretations, aspects, or placements unless they ask.\n" +
           "Keep greetings and small talk short. Avoid astrology jargon unless the user uses it first.";
@@ -945,6 +954,7 @@ app.post("/api/chat", (req, res) => {
         }
 
         const finalResponse = completion.choices[0].message.content || "";
+        if (requestsBirthDetails(finalResponse)) return sendLocalChatFallback(res, fallbackPayloadFromReq(req));
         return res.json({
           response: String(finalResponse),
           followUpSuggestions: [],
@@ -953,11 +963,7 @@ app.post("/api/chat", (req, res) => {
         });
       }
 
-      const route = routeChatIntent({
-        message: message,
-        history: conversationHistory,
-        validatedState: activeRoutingState,
-      });
+      const route = loadedChartRoute;
       const priorConversation = route.priorConversation;
       const questionForMode = route.questionForMode;
       const clickedAspect = route.clickedAspect;
@@ -977,12 +983,18 @@ app.post("/api/chat", (req, res) => {
       let knowledgeStructures = null;
       let chartAnalysisProgression = null;
       let builtArchitecture = null;
+      let chartExploration = null;
       try {
         const arch = ensureArchitecture(readingChart);
         builtArchitecture = arch;
         if (arch && arch.ok) {
           knowledgeStructures = structuresFromArchitecture(arch);
-          if (route.progressionEligible) {
+          chartExploration = selectChartExploration({ route, architecture: arch, previous: activeRoutingState,
+            history: priorConversation,
+            repair: isClarificationOrDisagreement(message) });
+          if (semanticContentPlanning) chartExploration = await planContinuation({ client: openai, plan: chartExploration });
+          if (chartExploration) res.set("X-AstroGuide-Content-Plan", chartExploration.contentPlanning || "deterministic-or-fallback");
+          if (route.progressionEligible && !chartExploration) {
             const analysisState = buildAnalysisState(
               arch,
               priorConversation,
@@ -995,7 +1007,7 @@ app.post("/api/chat", (req, res) => {
               analysisState.progressionPhase,
             );
           }
-          thesisText = formatLockedClaimsForModel(arch, {
+          thesisText = chartExploration ? "" : formatLockedClaimsForModel(arch, {
             portrait: thesisMode,
           });
           if (topicMode) {
@@ -1167,11 +1179,14 @@ app.post("/api/chat", (req, res) => {
         structures: knowledgeStructures,
         chartAnalysisProgression,
         interpretiveDepth: interpretiveDepth,
+        chartExploration,
       });
 
       const advancedMode =
         profileMemory && profileMemory.preferredMode === "advanced";
-      let userContent = chartAnalysisMode
+      let userContent = chartExploration
+        ? message + "\n\n[Follow the CUMULATIVE CHART EXPLORATION plan. Speak directly to me as the conversation continues. Develop the assigned new observation, rather than repeating the overview. For a continuation or clarification: use at most two short paragraphs and 140 words. Start with what you notice about my experience, not an announcement about the chart or a definition of a planet. Weave the factual chart anchor briefly into the observation. No report categories, textbook introduction, concluding summary, questions, or offers of topics.]"
+        : chartAnalysisMode
         ? chartAnalysisGenerationContent(message, chartAnalysisProgression)
         : thesisMode
         ? message +
@@ -1210,11 +1225,11 @@ app.post("/api/chat", (req, res) => {
           model: "gpt-4o",
           messages: messages,
           temperature: 0.7,
-          max_tokens: thesisMode ? 700 : chartAnalysisMode ? 1200 : 1000,
+          max_tokens: chartExploration && chartExploration.phase !== "overview" ? 400 : thesisMode ? 700 : chartAnalysisMode ? 1200 : 1000,
           presence_penalty: 0.1,
           frequency_penalty: 0.0,
         };
-        if (!thesisMode) {
+        if (!thesisMode && !chartExploration) {
           createArgs.functions = functions;
           createArgs.function_call = "auto";
         }
@@ -1293,6 +1308,45 @@ app.post("/api/chat", (req, res) => {
       }
       const rawContent = completionFinal.choices[0].message.content;
       let finalResponse = rawContent != null ? String(rawContent) : "";
+      if (requestsBirthDetails(finalResponse)) return sendLocalChatFallback(res, fallbackPayloadFromReq(req));
+      if (semanticContentPlanning && chartExploration && chartExploration.phase === "explore") {
+        const review = await reviewContinuation({ client: openai, plan: chartExploration, reply: finalResponse });
+        res.set("X-AstroGuide-Novelty", review ? review.repeatsConclusion ? "revision_needed" : "accepted" : "not_checked");
+        if (review?.repeatsConclusion) {
+          let novelRevision = false;
+          try {
+            const rejectedDirective = chartExploration.directive;
+            const alternateInput = { ...chartExploration,
+              candidates: chartExploration.candidates.filter(c => !chartExploration.presented.includes(c.id)) };
+            delete alternateInput.contentPlanning;
+            const alternate = await planContinuation({ client: openai, plan: alternateInput });
+            let revisionMessages = messages;
+            if (alternate.contentPlanning === "selected") {
+              chartExploration = alternate;
+              revisionMessages = messages.map((entry, index) => index === 0
+                ? { ...entry, content: entry.content.replace(rejectedDirective, alternate.directive) } : entry);
+              res.set("X-AstroGuide-Content-Plan", "replanned");
+            }
+            const revision = await openai.chat.completions.create({ model: "gpt-4o", temperature: 0.4, max_tokens: 400,
+              messages: [...revisionMessages, { role: "assistant", content: finalResponse },
+                { role: "user", content: "[Revise the draft before replying. It repeats an earlier conclusion: " + review.reason +
+                  ". Follow the latest assigned evidence and content plan in the system context. If no alternate evidence was assigned, explore this supported direction: " + review.revisionDirection +
+                  ". Use only the assigned computed evidence. Develop a distinct concrete observation, not a rewording. Stay conversational; no headings, recap, generic growth/balance ending, or topic menu. Maximum 140 words.]" }],
+            }, { timeout: 12000, maxRetries: 0 });
+            const revised = revision.choices?.[0];
+            if (revised?.finish_reason === "stop" && revised.message?.content && !requestsBirthDetails(revised.message.content)) {
+              finalResponse = revised.message.content;
+              const recheck = await reviewContinuation({ client: openai, plan: chartExploration, reply: finalResponse });
+              res.set("X-AstroGuide-Novelty", recheck ? recheck.repeatsConclusion ? "still_repetitive" : "revised" : "revision_unchecked");
+              novelRevision = !!recheck && !recheck.repeatsConclusion;
+            }
+          } catch (_) { res.set("X-AstroGuide-Novelty", "revision_failed"); }
+          if (!novelRevision) {
+            finalResponse = "We’ve already covered the main point of that connection. A more focused direction would help me add something useful rather than repeat the reading.";
+            chartExploration = { ...chartExploration, presented: [], phase: "exhausted" };
+          }
+        }
+      }
 
       console.log("[CHAT] Sending response:", {
         responseLength: finalResponse.length,
@@ -1303,6 +1357,7 @@ app.post("/api/chat", (req, res) => {
       let followUpSuggestions = [];
       try {
         followUpSuggestions = await generateFollowUpSuggestionsLLM(openai, {
+          exploration: !!chartExploration,
           userMessage: message,
           assistantResponse: finalResponse,
           birthChart,
@@ -1341,6 +1396,7 @@ app.post("/api/chat", (req, res) => {
           birthChart,
           activeRoutingState,
           interpretiveDepth,
+          confirmChartExploration(chartExploration, finalResponse, builtArchitecture),
         ),
         ...(memoryUpdate != null && Object.keys(memoryUpdate).length > 0
           ? { memoryUpdate }
@@ -1427,7 +1483,7 @@ app.get("/api/chat-debug", async (req, res) => {
 
 // Add a test endpoint
 app.get("/api/test", (req, res) => {
-  res.json({ message: "Backend server is running" });
+  res.json({ message: "Backend server is running", build: "chart-exploration-2026-12-05", port: Number(port) });
 });
 
 // Diagnostic endpoint to test general question detection

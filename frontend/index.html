@@ -207,71 +207,6 @@
                   required
                 />
               </div>
-              <div class="form-group">
-                <div class="asteroid-label-row">
-                  <label>Asteroids (optional)</label>
-                  <button
-                    type="button"
-                    id="asteroid-select-all"
-                    class="asteroid-select-all"
-                  >
-                    Select all
-                  </button>
-                </div>
-                <p class="asteroid-hint">
-                  Add any you want on the wheel and in readings.
-                </p>
-                <div class="asteroid-options">
-                  <div class="preference-checkbox">
-                    <input type="checkbox" id="asteroid-chiron" value="chiron" />
-                    <label for="asteroid-chiron">Chiron</label>
-                  </div>
-                  <div class="preference-checkbox">
-                    <input type="checkbox" id="asteroid-ceres" value="ceres" />
-                    <label for="asteroid-ceres">Ceres</label>
-                  </div>
-                  <div class="preference-checkbox">
-                    <input type="checkbox" id="asteroid-pallas" value="pallas" />
-                    <label for="asteroid-pallas">Pallas</label>
-                  </div>
-                  <div class="preference-checkbox">
-                    <input type="checkbox" id="asteroid-juno" value="juno" />
-                    <label for="asteroid-juno">Juno</label>
-                  </div>
-                  <div class="preference-checkbox">
-                    <input type="checkbox" id="asteroid-vesta" value="vesta" />
-                    <label for="asteroid-vesta">Vesta</label>
-                  </div>
-                </div>
-              </div>
-              <div class="form-group">
-                <label>Chart system</label>
-                <p class="asteroid-hint">
-                  New charts start modern. Traditional uses only the Sun,
-                  Moon, and five visible planets, with classical rulerships.
-                </p>
-                <div class="chart-system-toggle" id="chart-system-toggle">
-                  <button
-                    type="button"
-                    class="chart-system-btn is-active"
-                    data-system="modern"
-                    id="chart-system-modern"
-                  >
-                    Modern
-                  </button>
-                  <button
-                    type="button"
-                    class="chart-system-btn"
-                    data-system="traditional"
-                    id="chart-system-traditional"
-                  >
-                    Traditional
-                  </button>
-                  <p class="chart-system-hint" id="chart-system-hint">
-                    Sun through Pluto, plus any asteroids you enabled.
-                  </p>
-                </div>
-              </div>
               <div class="modal-actions">
                 <button
                   type="button"
@@ -291,13 +226,78 @@
             </form>
           </div>
         </div>
-        <!-- Profile preferences modal (memory: mode, sensitivity) -->
+        <!-- Profile preferences modal: chart configuration and reading preferences -->
         <div id="profile-preferences-modal" class="modal hidden">
           <div class="modal-content">
             <h3>Profile preferences</h3>
             <p style="color: var(--text-muted); font-size: 0.85em; margin: 0 0 14px 0">
-              So the chat feels continuous and knows your preferences.
+              Choose how this profile's chart is displayed and interpreted.
             </p>
+            <div class="form-group">
+              <div class="asteroid-label-row">
+                <label>Asteroids (optional)</label>
+                <button
+                  type="button"
+                  id="asteroid-select-all"
+                  class="asteroid-select-all"
+                >
+                  Select all
+                </button>
+              </div>
+              <p class="asteroid-hint">
+                Add any you want on the wheel and in readings.
+              </p>
+              <div class="asteroid-options">
+                <div class="preference-checkbox">
+                  <input type="checkbox" id="asteroid-chiron" value="chiron" />
+                  <label for="asteroid-chiron">Chiron</label>
+                </div>
+                <div class="preference-checkbox">
+                  <input type="checkbox" id="asteroid-ceres" value="ceres" />
+                  <label for="asteroid-ceres">Ceres</label>
+                </div>
+                <div class="preference-checkbox">
+                  <input type="checkbox" id="asteroid-pallas" value="pallas" />
+                  <label for="asteroid-pallas">Pallas</label>
+                </div>
+                <div class="preference-checkbox">
+                  <input type="checkbox" id="asteroid-juno" value="juno" />
+                  <label for="asteroid-juno">Juno</label>
+                </div>
+                <div class="preference-checkbox">
+                  <input type="checkbox" id="asteroid-vesta" value="vesta" />
+                  <label for="asteroid-vesta">Vesta</label>
+                </div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Chart system</label>
+              <p class="asteroid-hint">
+                  Traditional uses only the Sun,
+                Moon, and five visible planets, with classical rulerships.
+              </p>
+              <div class="chart-system-toggle" id="chart-system-toggle">
+                <button
+                  type="button"
+                  class="chart-system-btn is-active"
+                  data-system="modern"
+                  id="chart-system-modern"
+                >
+                  Modern
+                </button>
+                <button
+                  type="button"
+                  class="chart-system-btn"
+                  data-system="traditional"
+                  id="chart-system-traditional"
+                >
+                  Traditional
+                </button>
+                <p class="chart-system-hint" id="chart-system-hint">
+                  Sun through Pluto, plus any asteroids you enabled.
+                </p>
+              </div>
+            </div>
             <div class="form-group">
               <label for="profile-memory-mode">Astrology level</label>
               <select id="profile-memory-mode" class="profile-memory-select">
@@ -1940,6 +1940,11 @@
         margin: 0 0 16px 0;
         color: var(--text);
       }
+      #profile-preferences-modal .modal-content {
+        max-height: calc(100dvh - 32px);
+        overflow-y: auto;
+        box-sizing: border-box;
+      }
       .modal-content .form-group {
         margin-bottom: 14px;
       }
@@ -2942,6 +2947,13 @@
 
       function apiUrl(path) {
         const p = path.charAt(0) === "/" ? path : "/" + path;
+        // Local testing can keep this page's origin (and saved profiles)
+        // while using a separately verified backend process.
+        const backendPort = new URLSearchParams(location.search).get("backendPort");
+        if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
+            /^\d{4,5}$/.test(backendPort || "") && Number(backendPort) >= 1024 && Number(backendPort) <= 65535) {
+          return location.protocol + "//" + location.hostname + ":" + backendPort + p;
+        }
         if (isWrongDevOrigin()) return "http://127.0.0.1:3000" + p;
         return p;
       }
@@ -3358,7 +3370,7 @@
         if (selAll) selAll.disabled = traditional;
       }
       function syncChartSystemUI() {
-        const modal = document.getElementById("add-profile-modal");
+        const modal = document.getElementById("profile-preferences-modal");
         if (modal && !modal.classList.contains("hidden")) return;
         setFormChartSystem(profileChartSystem());
       }
@@ -5807,11 +5819,18 @@
           }
         });
 
-      // Profile preferences (in Settings dropdown): open modal, load memory, save
+      let preferencesProfileId = null;
+      let savingPreferences = false;
+      // Profile preferences bind all controls to the profile opened here.
       document
         .getElementById("settings-profile-preferences-btn")
         .addEventListener("click", () => {
           closeHeaderDropdown(document.getElementById("settings-dropdown"));
+          const profile = getActiveProfile();
+          if (!profile || savingPreferences) return;
+          preferencesProfileId = profile.id;
+          setAsteroidCheckboxes(selectedAsteroidsFromProfile(profile));
+          setFormChartSystem(profileChartSystem(profile));
           const mem = getActiveProfileMemory();
           document.getElementById("profile-memory-mode").value =
             mem.preferredMode || "beginner";
@@ -5829,6 +5848,7 @@
       document
         .getElementById("profile-preferences-cancel")
         .addEventListener("click", () => {
+          if (savingPreferences) return;
           document
             .getElementById("profile-preferences-modal")
             .classList.add("hidden");
@@ -5836,32 +5856,70 @@
       document
         .getElementById("profile-preferences-modal")
         .addEventListener("click", (e) => {
-          if (e.target.id === "profile-preferences-modal")
+          if (!savingPreferences && e.target.id === "profile-preferences-modal")
             e.target.classList.add("hidden");
         });
       document
         .getElementById("profile-preferences-save")
-        .addEventListener("click", () => {
+        .addEventListener("click", async () => {
+          if (savingPreferences) return;
+          const id = preferencesProfileId;
+          const original = profileById(id);
+          if (!original) return;
+          const selectedAsteroids = selectedAsteroidsFromForm();
+          const nextSystem = formChartSystem();
+          const previousSystem = profileChartSystem(original);
+          const asteroidChange = JSON.stringify(selectedAsteroids.slice().sort()) !==
+            JSON.stringify(selectedAsteroidsFromProfile(original).slice().sort());
+          const chartChange = asteroidChange || nextSystem !== previousSystem;
+          const generation = currentProfileWriteGeneration(id);
           const mode = document.getElementById("profile-memory-mode").value;
           const sensitivityFlags = [];
           if (document.getElementById("pref-softer").checked)
             sensitivityFlags.push("softer language");
           if (document.getElementById("pref-strengths").checked)
             sensitivityFlags.push("focus on strengths");
-          const profiles = getChartProfiles();
-          const id = getActiveProfileId();
-          const idx = profiles.findIndex((p) => p.id === id);
-          if (idx !== -1) {
-            const mem = profiles[idx].memory || getDefaultProfileMemory();
-            mem.preferredMode = mode;
-            mem.sensitivityFlags = sensitivityFlags;
-            profiles[idx].memory = mem;
+          const saveButton = document.getElementById("profile-preferences-save");
+          savingPreferences = true;
+          saveButton.disabled = true;
+          saveButton.textContent = "Saving…";
+          try {
+            const nextChart = asteroidChange
+              ? (await fetchBirthChartForProfile({ ...original, selectedAsteroids })).chartData
+              : original.birthChartData;
+            const profiles = getChartProfiles();
+            const idx = profiles.findIndex(p => p.id === id);
+            if (idx === -1 || currentProfileWriteGeneration(id) !== generation ||
+                chartKeyForProfile(profiles[idx]) !== chartKeyForProfile(original)) {
+              throw new Error("This profile changed while saving. Reopen preferences and try again.");
+            }
+            const applied = chartChange
+              ? applyProfileIdentitySave(profiles[idx], original.birthChartData, nextChart, nextSystem)
+              : { profile: profiles[idx], decision: { identityChanged: false } };
+            const updated = applied.profile;
+            updated.selectedAsteroids = selectedAsteroids;
+            updated.memory = { ...(updated.memory || getDefaultProfileMemory()), preferredMode: mode, sensitivityFlags };
+            profiles[idx] = updated;
+            if (chartChange) invalidateProfileWrites(id);
             setChartProfiles(profiles);
+            document.getElementById("profile-preferences-modal").classList.add("hidden");
+            if (getActiveProfileId() === id) {
+              if (applied.decision.identityChanged) {
+                cancelPendingChipReveal();
+                cancelOutgoingChatMotion();
+                hideSpinner();
+                renderConversation(updated);
+              }
+              if (chartChange) applyActiveChartDisplayChange(original.birthChartData, nextChart, previousSystem, nextSystem);
+              syncChatDisclaimers(updated);
+            }
+          } catch (error) {
+            alert("Could not save preferences: " + error.message);
+          } finally {
+            savingPreferences = false;
+            saveButton.disabled = false;
+            saveButton.textContent = "Save";
           }
-          document
-            .getElementById("profile-preferences-modal")
-            .classList.add("hidden");
-          syncChatDisclaimers(getActiveProfile());
         });
 
       document
@@ -5905,8 +5963,10 @@
             d,
             coordinates.countryCode,
           );
-          const selectedAsteroids = selectedAsteroidsFromForm();
-          const selectedChartSystem = formChartSystem();
+          // Chart configuration is edited only in Profile preferences.
+          const editingProfile = editingProfileId ? profileById(editingProfileId) : null;
+          const selectedAsteroids = selectedAsteroidsFromProfile(editingProfile);
+          const selectedChartSystem = editingProfile ? profileChartSystem(editingProfile) : "modern";
           const requestData = {
             year: y,
             month: m,

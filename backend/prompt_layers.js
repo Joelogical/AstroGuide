@@ -307,7 +307,7 @@ function buildRuntimeContext(options) {
     out += "--- END STORED CHART SUMMARY ---\n\n";
   } else if (!topicMode && !aspectMode && !chartAnalysisMode) {
     out +=
-      "No stored chart summary yet. This is a storage slot, not a reply outline. If you learn something reusable about this person, you may call save_chart_summary with: personalitySummary, emotionalStyle, relationshipStyle, workStyle, strengths, blindSpots, recurringLifeThemes, timingTendencies (1-3 sentences each). Do not lengthen the reply in order to fill those fields.\n\n";
+      "No stored chart summary yet. Summary storage is not a reply outline. Answer only the current question in natural prose; never fill a personality, emotions, relationships, work, strengths, blind-spots, or timing checklist.\n\n";
   }
 
   if (hasPrioritized && prioritizedBlock && !thesisMode && !chartAnalysisMode) {
@@ -544,6 +544,10 @@ function composeSystemContent(runtime) {
     parts.splice(parts.length - 1, 0, section("SOURCE KNOWLEDGE", knowledgeBlock));
   }
   const depth = runtime && runtime.interpretiveDepth;
+  if (!factualTurn && runtime && runtime.chartExploration) {
+    const active = parts.findIndex(part => part.startsWith("=== ACTIVE INTENT ==="));
+    parts[active] = section("ACTIVE INTENT", runtime.chartExploration.directive);
+  }
   if (depth && depth.directive) {
     parts.splice(parts.length - 1, 0, section("INTERPRETIVE DEPTH", depth.directive));
   }

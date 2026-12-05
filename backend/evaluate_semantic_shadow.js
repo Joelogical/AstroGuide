@@ -2,7 +2,7 @@
 const { routeChatIntent } = require('./intent_router');
 const { isGeneralAstrologyQuestion } = require('./general_question');
 const { createSemanticShadow } = require('./semantic_shadow');
-const { broaderCases, smokeCases } = require('./semantic_shadow_cases');
+const { broaderCases, smokeCases, freshCases } = require('./semantic_shadow_cases');
 
 function scoreCase(expected, result) {
   const actual = { status: result.status, ...result.proposal };
@@ -52,10 +52,10 @@ async function main() {
   const args = process.argv.slice(2);
   const suiteIndex = args.indexOf('--suite');
   const suite = suiteIndex < 0 ? 'smoke' : args[suiteIndex + 1];
-  if (!['smoke', 'broad'].includes(suite)) throw Error('Use --suite smoke or --suite broad');
+  if (!['smoke', 'broad', 'fresh'].includes(suite)) throw Error('Use --suite smoke, broad, or fresh');
   const outputIndex = args.indexOf('--output');
   if (outputIndex >= 0 && !args[outputIndex + 1]) throw Error('--output requires a path');
-  const cases = suite === 'broad' ? broaderCases() : smokeCases();
+  const cases = suite === 'fresh' ? freshCases() : suite === 'broad' ? broaderCases() : smokeCases();
   if (!args.includes('--live')) {
     console.log(`No API calls made. Suite ${suite}: ${cases.length} synthetic cases. Add --live to evaluate.`);
     return;

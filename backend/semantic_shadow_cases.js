@@ -74,4 +74,24 @@ function smokeCases() {
   ];
 }
 
-module.exports = { broaderCases, smokeCases };
+// Fresh labels fixed before the v2 live run. Broad v1 remains unchanged.
+function freshCases() {
+  const more = { status: "proposal", action: "continue", subjectKey: "planet:saturn", primaryIntent: "PLACEMENT" };
+  const repair = { ...more, action: "clarify_previous" };
+  const abstain = { status: "abstain", action: "abstain", subjectKey: null, primaryIntent: null };
+  return [
+    scenario("fresh-partners", "continuation", "How would that play out between romantic partners?", { ...more, lifeTopic: "relationships" }),
+    scenario("fresh-work", "continuation", "How might that show up in my working life?", { ...more, lifeTopic: "career" }),
+    scenario("fresh-layer", "continuation", "What is another dimension of this same placement?", more),
+    scenario("fresh-plain", "repair", "Could you translate the last explanation into everyday language?", repair),
+    scenario("fresh-conflict", "repair", "Those two descriptions seem to conflict with each other.", repair),
+    scenario("fresh-whole", "repair", "Can you restate the overall reading in simpler words?", { ...repair, subjectKey: "chart:whole", primaryIntent: "CHART_ANALYSIS" }, { subject: "Tell me about my chart" }),
+    scenario("fresh-whole-more", "continuation", "What else stands out in the overall picture?", { ...more, subjectKey: "chart:whole", primaryIntent: "CHART_ANALYSIS" }, { subject: "Tell me about my chart" }),
+    scenario("fresh-missing", "abstention", "Could you expand on what you just said?", abstain, { noState: true, history: [] }),
+    scenario("fresh-ambiguous", "abstention", "Which one of those are we talking about now?", abstain, { noState: true, history: [{ role: "assistant", content: "Venus and Mars describe different factors." }] }),
+    scenario("fresh-fact", "bypass", "Which house is Saturn in?", { status: "skipped" }),
+    scenario("fresh-switch", "bypass", "Tell me about my Moon.", { status: "skipped" }),
+  ];
+}
+
+module.exports = { broaderCases, smokeCases, freshCases };

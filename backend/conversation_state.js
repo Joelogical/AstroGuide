@@ -10,11 +10,14 @@
 const { parseClickedAspect } = require("./chart_architecture");
 const { routeChatIntent } = require("./intent_router");
 const { sanitizeCoverage, subjectKeyFromState } = require("./interpretive_depth");
+const { isBroadPersonalRequest } = require("./personal_request");
+const { sanitizeExploration } = require("./chart_exploration");
 
 const SUPPORTED_INTENTS = {
   ASPECT: true,
   PLACEMENT: true,
   CHART_ANALYSIS: true,
+  PERSONAL_SYNTHESIS: true,
 };
 
 function identityPart(value) {
@@ -68,6 +71,8 @@ function sameAspect(left, right) {
 }
 
 function withCoverage(state, raw, chart) {
+  const exploration = sanitizeExploration(raw && raw.exploration, chart);
+  if (exploration) state = { ...state, exploration };
   if (!raw || raw.coverage == null) return state;
   const coverage = sanitizeCoverage(raw.coverage, state, chart);
   if (!coverage) return state;
@@ -77,6 +82,7 @@ function withCoverage(state, raw, chart) {
     aspect: state.aspect,
     chartKey: state.chartKey,
     coverage: coverage,
+    ...(exploration ? { exploration } : {}),
   };
 }
 
@@ -88,6 +94,7 @@ function validateConversationState(raw, chart) {
   const subject = typeof raw.subject === "string" ? raw.subject.trim() : "";
   if (!subject || subject.length > 500) return null;
   if (!SUPPORTED_INTENTS[raw.intent]) return null;
+  if (raw.intent === "PERSONAL_SYNTHESIS" && !isBroadPersonalRequest(subject)) return null;
   const routed = routeChatIntent({ message: subject, history: [] });
   if (!routed || routed.primaryIntent !== raw.intent) return null;
   if (raw.intent === "ASPECT") {
@@ -121,6 +128,7 @@ function conversationStateFromRoute(route, chart) {
   if (!route || !SUPPORTED_INTENTS[route.primaryIntent]) return null;
   const subject = String(route.questionForMode || "").trim();
   if (!subject || subject.length > 500) return null;
+  if (route.primaryIntent === "PERSONAL_SYNTHESIS" && !isBroadPersonalRequest(subject)) return null;
   const chartKey = chartKeyFromChart(chart);
   if (!chartKey) return null;
   const checked = routeChatIntent({ message: subject, history: [] });
@@ -171,9 +179,11 @@ function coverageToStore(base, previous, depth) {
   return cloneCoverage(previous.coverage);
 }
 
-function nextConversationState(route, chart, previous, depth) {
+function nextConversationState(route, chart, previous, depth, exploration) {
   const base = conversationStateFromRoute(route, chart);
   if (!base) return previous || null;
+  const ledger = sanitizeExploration(exploration && exploration.exploration || previous && previous.exploration, chart);
+  if (ledger) base.exploration = ledger;
   const coverage = coverageToStore(base, previous, depth);
   if (!coverage) return base;
   return {
@@ -182,6 +192,7 @@ function nextConversationState(route, chart, previous, depth) {
     aspect: base.aspect,
     chartKey: base.chartKey,
     coverage: coverage,
+    ...(ledger ? { exploration: ledger } : {}),
   };
 }
 

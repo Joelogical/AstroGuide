@@ -96,6 +96,79 @@ AstroGuide/
 
 Auth is in-memory for local use. Profiles and charts live in the browser.
 
+## Cumulative broad readings
+
+Broad personal requests such as "tell me about myself" and "tell me more about
+myself" now use a shared computed-evidence exploration planner. Broad technical
+chart requests use the same planner while retaining their structural intent.
+Specific chart questions and factual lookups keep their existing handlers.
+Broad continuations develop one new evidence thread in conversational prose,
+without report headings or a menu inside the reply. Separate continuation chips
+remain available. Internal summary storage
+fields are not exposed as a generation outline. Clarification keeps the same
+focus and uses the same conversational presentation.
+
+The planner ranks computed placements, major and minor planetary aspects,
+individual house-ruler relationships, and dispositor chains. It assigns a small
+selection of different evidence types, then records supported evidence mentions
+in a profile's chart-bound routing state. Confirmation uses developed passages
+with identifying names/relationships; it is a conservative text heuristic,
+not a semantic guarantee that every conclusion is new. Recent assistant replies
+also seed coverage when an existing conversation has no ledger. Coverage survives
+the history cutoff together with a bounded set of recognized conclusion themes
+(currently stability/change, disciplined achievement, and intimacy/independence).
+The planner reduces priority for recently used evidence types and planets and
+instructs generation not to recycle those conclusions or force every discovery
+back into the initial thesis. Theme detection is a targeted text heuristic,
+not an exhaustive semantic novelty checker. The ledger also survives
+specific-subject excursions; chart identity and
+capability validation discard incompatible records. Clarification retains the
+last confirmed focus and does not allocate new evidence. Failed/local fallback
+responses do not spend the plan. Exhaustion asks for a focused direction rather
+than looping the overview.
+
+An experimental model-assisted content planner, enabled only with
+`CONTINUATION_PLANNING_MODE=semantic`, uses a bounded call to the existing
+OpenAI client (`gpt-4o-mini`, one call, no retries, six-second deadline). It
+compares previous reply excerpts by meaning, selects one of at most 32 computed
+candidates, and proposes a distinct interpretive direction. Candidate IDs are
+validated; model prose cannot supply new chart facts. Invalid, failed, or timed-out
+plans retain the deterministic selection. An explicit lack of a supported fresh
+angle asks for a more focused direction rather than recycling the reading.
+It is off by default: live tests still rejected too many otherwise supported
+continuations. It adds planning latency and provider usage to broad continuations only;
+opening, clarification, factual and specific-subject turns skip it.
+
+The actual continuation draft is also compared with earlier excerpts by a
+bounded `gpt-4o` review (eight-second deadline, no retries). A flagged repetition
+gets one alternate-evidence planning attempt, one rewrite (12-second timeout),
+and one recheck. A known repetitive
+draft is not sent when that revision fails or remains repetitive; the reply
+briefly asks for a more focused direction without spending new evidence. An
+unavailable initial review leaves the existing draft and is marked not checked.
+This is model-assisted quality control, not a proof of semantic uniqueness;
+review and any revision add latency and provider usage. No review loop is allowed.
+
+The profile retains at most 24 actual reply excerpts of up to 1,200 characters
+each, beyond the normal recent-message cutoff. The default reply writer also
+receives these earlier observations directly. Default selection distributes
+exploration among supported technique families, instead of exhausting major
+aspects before opening rulership or minor-aspect detail. Dispositor cycles are
+canonicalized so different entry points and rotations count as one discovery;
+coverage recognizes ordinary chain/cycle/loop wording as well as "dispositor".
+Excerpts are
+not a verified psychological profile or an unlimited memory. They are sent to
+the existing OpenAI account with the computed candidate evidence; no birth date,
+location, credentials or raw chart object are added by this planner. Reply text
+itself may contain personal information. This is content planning, not activation
+of the experimental semantic intent router. The router remains off by default.
+
+Only techniques already represented in the computed architecture are supported.
+This does not add new aspect calculations or additional rulership systems.
+JEV's future role remains intent classification. The existing pipeline owns
+evidence selection, coverage, chart facts, and reply generation; shadow proposals
+cannot change this ledger or active routing.
+
 ## Experimental semantic routing (observation only)
 
 The semantic adapter uses the existing OpenAI client. It is a prototype of the
@@ -130,9 +203,22 @@ not message text, history, evidence spans, or chart facts.
 
 Proposals must match the request/chart token and the chart whitelist. Unsupported
 subjects, malformed JSON, inconsistent fields, refusal, and timeout are discarded.
+Subject choices are further limited to the validated current subject and an
+independently parsed explicit subject. A relationship or career topic cannot
+authorize a new house or planet. Whole-chart context uses `chart:whole` with
+`CHART_ANALYSIS` intent, including clarification turns. Invalid observations
+record a fixed reason code without logging the rejected content.
 Even valid proposals are never applied. There is no active mode and no confidence
 threshold that can override the current router. Profile-generation binding and
 additional acceptance tests would be required before any future active adapter.
+
+The observer also accepts a caller-owned `isCurrent()` check and optional abort
+signal. It checks currency before spending a call and after the asynchronous
+result; stale observations contain no proposal or action. Tests cover a profile
+switch, a newer turn on the same chart, cancellation, and a failing guard.
+This is an integration hook: the current server's observation-only call does
+not supply browser lifecycle identity. An active adapter must wire that identity
+and check it again immediately before applying any result.
 
 For an explicit four-case **synthetic** live smoke evaluation:
 
@@ -161,6 +247,17 @@ also count observations exceeding the application's default 2.5-second timeout.
 Synthetic labels describe desired behavior and are not proof the adapter can
 currently represent every case. Preserve failed runs before changing prompts
 or labels, and use fresh cases to validate later improvements.
+
+The separately labeled v2 sample is available with `--suite fresh` (11 cases).
+The initial run matched eight of nine intended semantic cases and both bypass
+controls. All eight model observations matched; one whole-chart continuation
+was skipped by a deterministic guard. This small, single-sample result does not
+establish readiness for active routing. The original broad labels remain
+unchanged; their old whole-chart null-subject expectation predates `chart:whole`.
+The skipped whole-chart continuation is covered by deterministic routing tests:
+seven turns retain whole-chart intent beyond the rolling history cutoff.
+Separate tests verify that coherent whole-chart history remains representable
+in the shadow contract. These tests do not assess generated reply quality.
 
 ## License
 

@@ -7,6 +7,7 @@
 
 const { isFactualQuestion } = require("./factual_questions");
 const { isPredictionQuestion } = require("./prediction_guard");
+const { isBroadPersonalRequest, isUnscopedReadingContinuation } = require("./personal_request");
 const {
   detectLifeTopic,
   parseClickedAspect,
@@ -149,6 +150,7 @@ function historySubjectResolution(conversationHistory) {
 }
 
 function isInheritableChartSubject(text) {
+  if (isBroadPersonalRequest(text)) return true;
   if (!text || isFactualQuestion(text) || isContextOnlyFollowUp(text)) return false;
   if (parseClickedAspect(text)) return true;
   if (isChartSpecificQuestion(text)) return true;
@@ -166,6 +168,7 @@ function storedSubject(validatedState) {
 }
 
 function effectiveQuestion(message, conversationHistory, validatedState) {
+  if (isBroadPersonalRequest(message)) return "Tell me about myself";
   if (!isContextOnlyFollowUp(message)) return message;
   const found = historySubjectResolution(conversationHistory);
   if (found.subject) return found.subject;
@@ -254,9 +257,15 @@ function routeChatIntent(input) {
   const priorConversation = historyBeforeCurrentTurn(message, history);
   const authoritative = hasAuthoritativeChartSelection(message);
   const validatedState = input && input.validatedState;
-  const questionForMode = authoritative
+  let questionForMode = authoritative
     ? message
     : effectiveQuestion(message, priorConversation, validatedState);
+  // A loaded chart can supply the missing broad-reading context after an
+  // initial display interpretation or legacy history/state loss. No chart
+  // is invented when this router is used without that explicit capability.
+  const loadedChartFallback = !!(input && input.chartAvailable && questionForMode === message &&
+    isUnscopedReadingContinuation(message) && !historySubjectResolution(priorConversation).blocked);
+  if (loadedChartFallback) questionForMode = "Tell me about myself";
   const inheritedIntent =
     !authoritative &&
     isContextOnlyFollowUp(message) &&
@@ -289,6 +298,7 @@ function routeChatIntent(input) {
   const prediction = isPredictionQuestion(message);
   return {
     primaryIntent: primaryIntent,
+    loadedChartFallback,
     secondaryIntent: prediction ? "PREDICTION" : null,
     explicitSubject: explicitSubjectOf(message),
     inheritedIntent: inheritedIntent,
