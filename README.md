@@ -146,6 +146,22 @@ not evidence of overall conversational quality. Keep evaluation data synthetic
 unless separately authorized, and compare against held-out labeled examples
 before considering any active rollout.
 
+For the broader, pre-labeled synthetic set (28 cases including bypass controls):
+
+```bash
+node backend/evaluate_semantic_shadow.js --suite broad --live --output results.json
+```
+
+Omit `--live` for a zero-call dry run. The broader evaluator uses the same
+general-question gate as the server, checks action and subject as well as output
+validity, and reports deterministic bypasses separately. An unexpected skip is
+a path/coverage failure, not a model classification error. The report records
+one sample per case with a ten-second evaluation timeout; its latency fields
+also count observations exceeding the application's default 2.5-second timeout.
+Synthetic labels describe desired behavior and are not proof the adapter can
+currently represent every case. Preserve failed runs before changing prompts
+or labels, and use fresh cases to validate later improvements.
+
 ## License
 
 MIT
