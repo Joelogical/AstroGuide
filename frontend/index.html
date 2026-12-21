@@ -7,6 +7,18 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <meta name="theme-color" content="#090d17" />
+    <style>
+      html.restoring-observatory #main-container { opacity: 0; }
+    </style>
+    <script>
+      // Keep the initial Classic layout out of the first paint, but retain measurements.
+      if (location.hash === "#observatory" && matchMedia("(min-width:900px)").matches) {
+        document.documentElement.classList.add("restoring-observatory");
+        document.addEventListener("DOMContentLoaded", () => {
+          document.documentElement.classList.remove("restoring-observatory");
+        }, {once:true});
+      }
+    </script>
     <title>AstroGuide</title>
     <link rel="stylesheet" href="styles.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1626,7 +1638,6 @@
       /* Interactive chart elements - hover effects */
       .chart-wheel-container svg .planet-group,
       .chart-wheel-container svg .house-group,
-      .chart-wheel-container svg .sign-group,
       .chart-wheel-container svg .ac-group,
       .chart-wheel-container svg .mc-group,
       .chart-wheel-container svg .dc-group,
@@ -1653,7 +1664,15 @@
         font-variant-emoji: none;
         font-weight: normal;
       }
-      .chart-wheel-container svg .sign-group:hover,
+      /* Keep the hit circle fixed and lift the glyph along the screen Y axis. */
+      .chart-wheel-container svg .sign-group:hover text {
+        transform: translateY(-2px);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .chart-wheel-container svg .sign-group text {
+          transition: transform 0.2s ease, font-size 0.2s ease, fill 0.2s ease;
+        }
+      }
       .chart-wheel-container svg .ac-group:hover,
       .chart-wheel-container svg .mc-group:hover,
       .chart-wheel-container svg .dc-group:hover,
@@ -2203,6 +2222,7 @@
 
     <script src="profile_lifecycle.js"></script>
     <script src="birthplace.js"></script>
+    <script src="fine-positions.js"></script>
     <script src="wheel_selection.js"></script>
     <script>
       const LAYOUT_STORAGE_KEY = "astroguideWorkspaceLayout";
@@ -3263,6 +3283,7 @@
         "uranus",
         "neptune",
         "pluto",
+        "northnode",
         "chiron",
         "ceres",
         "pallas",
@@ -3272,7 +3293,7 @@
       const CHART_TABLE_PLANET_CHARS = {};
       [
         0x2609, 0x263d, 0x263f, 0x2640, 0x2642, 0x2643, 0x2644, 0x2645, 0x2646,
-        0x2bd3, 0x26b7, 0x26b3, 0x26b4, 0x26b5, 0x26b6,
+        0x2bd3, 0x260a, 0x26b7, 0x26b3, 0x26b4, 0x26b5, 0x26b6,
       ].forEach((code, i) => {
         CHART_TABLE_PLANET_CHARS[CHART_TABLE_PLANET_ORDER[i]] =
           String.fromCodePoint(code, 0xfe0e);
@@ -3303,6 +3324,7 @@
       const ASTEROID_FADE_STAGGER_MS = 420;
       const ASTEROID_FADE_IN_SCALE = 2.4;
       const WHEEL_BODY_DEFINITIONS = {
+        northnode: "The North Node is where the Moon crosses the ecliptic heading north. In astrology it represents qualities you can develop over time.",
         sun: "The Sun describes your core vitality, identity, and the way you naturally shine in the world.",
         moon: "The Moon reflects your emotional needs, instincts, and how you self-soothe when life feels intense.",
         mercury:
@@ -3773,7 +3795,39 @@
         if (birthChart && birthChart.asteroids) {
           Object.assign(bodies, birthChart.asteroids);
         }
+        const node = birthChart?.points?.northNode;
+        if (Number.isFinite(node?.degree)) bodies.northnode = node;
         return bodies;
+      }
+      function chartLabel(key) {
+        return key.toLowerCase() === "northnode" ? "North Node" : key.charAt(0).toUpperCase() + key.slice(1);
+      }
+      // Saved charts store the node separately. Keep display aspects out of the saved planet data.
+      function chartDisplayAspects(chart) {
+        const list = Array.isArray(chart?.aspects) ? chart.aspects.slice() : [];
+        const { northnode, ...bodies } = chartBodies(chart);
+        if (!northnode) return list;
+        // Same tight-orb limits as chart_format.calculateAspects.
+        const targets = [
+          ["conjunction", 0, 3], ["semisextile", 30, 2.5], ["semisquare", 45, 2],
+          ["sextile", 60, 3], ["square", 90, 3], ["trine", 120, 3],
+          ["sesquiquadrate", 135, 2], ["quincunx", 150, 2.5], ["opposition", 180, 3],
+        ];
+        for (const [planet1, point] of Object.entries(bodies)) {
+          if (!Number.isFinite(point?.degree)) continue;
+          if (list.some(a => [a?.planet1, a?.planet2].includes("northnode") &&
+              [a.planet1, a.planet2].includes(planet1))) continue;
+          const delta = Math.abs(point.degree - northnode.degree) % 360;
+          const angle = Math.min(delta, 360 - delta);
+          for (const [aspect, target, limit] of targets) {
+            const orb = Math.abs(angle - target);
+            if (orb <= limit) {
+              list.push({ planet1, planet2: "northnode", aspect, angle, orb });
+              break;
+            }
+          }
+        }
+        return list;
       }
       function formatProfileBirthDate(iso) {
         const match = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -3875,18 +3929,24 @@
           html +=
             '<p class="asteroid-hint">Birth time unknown — houses and rising sign are placeholders (Ascendant shown at 0° Aries).</p>';
         }
-        html +=
-          '<p class="chart-ref-label">POSITIONS</p><table class="chart-table"><thead><tr><th class="col-planet">Planet</th><th class="col-longitude">Longitude</th><th class="col-house">House</th></tr></thead><tbody>';
+        const fine = document.body.classList.contains("observatory");
+        if (fine) html += '<div class="placement-grid"><section class="fine-positions"><h3>Positions</h3>';
+        else html += '<p class="chart-ref-label">POSITIONS</p>';
+        html += '<table class="chart-table"><thead><tr><th class="col-planet">Planet</th><th class="col-longitude">Longitude</th><th class="col-house">House</th></tr></thead><tbody>';
         CHART_TABLE_PLANET_ORDER.forEach(function (key) {
           const p = planets[key];
           if (!p || p.degree === undefined) return;
-          const name = key.charAt(0).toUpperCase() + key.slice(1);
+          const name = chartLabel(key);
           const glyph = CHART_TABLE_PLANET_CHARS[key] || "";
           const lon = formatLongitude(p.degree, p.sign, p.isRetrograde);
           const house =
             timeUnknown || p.house == null || p.house === undefined
               ? "—"
               : p.house;
+          if (fine) {
+            html += finePositions(key, name, p, lon, house);
+            return;
+          }
           html +=
             '<tr><td class="col-planet">' +
             glyph +
@@ -3899,6 +3959,12 @@
             "</td></tr>";
         });
         html += "</tbody></table>";
+        if (fine) {
+          const cusps = Object.fromEntries(houses.filter(h => h?.number != null).map(h => [h.number, h]));
+          container.innerHTML = html + "</section>" +
+            finePositions.referenceCards(angles, cusps, timeUnknown) + "</div>";
+          return;
+        }
         if (timeUnknown) {
           html +=
             '<p class="chart-ref-label chart-ref-label-follow">ANGLES & HOUSES</p><table class="chart-table"><tbody><tr class="house-cusps-row"><td class="col-planet">AC: 0° Aries 0′00″</td><td class="col-planet">Houses unused</td><td class="col-planet">MC: display only</td></tr></tbody></table>';
@@ -3954,7 +4020,8 @@
         radiusInset: 20,
         svgPad: 24,
         innerFrac: 0.125,
-        zodiacBand: 40,
+        zodiacBand: 54,
+        zodiacExpansion: 14,
         notchBand: 12,
         planetRingFrac: 0.85,
         aspectRingFrac: 0.65,
@@ -3994,7 +4061,8 @@
         },
         radiusInset: 10,
         innerFrac: 0.17,
-        zodiacBand: 22,
+        zodiacBand: 32,
+        zodiacExpansion: 10,
         notchBand: 8,
         planetRingFrac: 0.88,
         aspectRingFrac: 0.56,
@@ -4857,6 +4925,29 @@
               );
 
               if (!response.ok) {
+                if (data.code === "reading_credits_exhausted" || data.code === "reading_temporarily_unavailable") {
+                  hideSpin();
+                  if (!requestStillOnScreen()) return;
+                  await say(data.error);
+                  if (!requestStillOnScreen()) return;
+                  const notice = document.createElement("div");
+                  notice.className = "follow-up-suggestions";
+                  notice.setAttribute("role", "status");
+                  const retry = document.createElement("button");
+                  retry.type = "button";
+                  retry.className = "follow-up-chip";
+                  retry.textContent = data.retryable ? "Prepare message to retry" : "Prepare message after credits are restored";
+                  retry.addEventListener("click", () => {
+                    if (!requestStillOnScreen()) return;
+                    messageInput.value = message;
+                    resizeMessageInput();
+                    messageInput.focus();
+                  });
+                  notice.appendChild(retry);
+                  chatMessages.appendChild(notice);
+                  ensureElementVisible(notice, { smooth:true, duration:400 });
+                  return;
+                }
                 const errMsg =
                   response.status === 405
                     ? errorMessageForApiFailure(response, data)
@@ -6740,9 +6831,12 @@
           const width = drawSize + svgPad * 2;
           const height = width;
           // Zodiac surrounds houses: total radius, then house wheel, notch band, zodiac ring
-          const totalRadius =
-            (drawSize / 2 - wheelProfile.radiusInset) * 0.93;
-          const innerRadius = totalRadius * wheelProfile.innerFrac;
+          const baseRadius = (drawSize / 2 - wheelProfile.radiusInset) * 0.93;
+          // Widen outward first, reserving space for the angle labels and degrees.
+          const labelClearance = wheelProfile.angleLabelPadHorizon + 27;
+          const spareRadius = Math.max(0, width / 2 - baseRadius - labelClearance);
+          const totalRadius = baseRadius + Math.min(wheelProfile.zodiacExpansion, spareRadius);
+          const innerRadius = baseRadius * wheelProfile.innerFrac;
           const zodiacBandHeight = wheelProfile.zodiacBand;
           const notchBandHeight = wheelProfile.notchBand;
           const houseOuterRadius =
@@ -7403,9 +7497,7 @@
           // ASC/MC aspects already live on architecture.angleAspects. Feed them
           // through the same line list instead of calculating them again.
           function aspectsForWheel() {
-            const list = Array.isArray(birthChart.aspects)
-              ? birthChart.aspects.slice()
-              : [];
+            const list = chartDisplayAspects(birthChart);
             if (timeUnknown) return list;
             const arch = isTraditionalDisplay()
               ? birthChart.architectureTraditional || birthChart.architecture
@@ -7473,6 +7565,7 @@
               uranus: "#4FD0E7",
               neptune: "#4166F5",
               pluto: "#8B008B",
+            northnode: "#86c9c1",
               chiron: "#C4B5FD",
               ceres: "#86EFAC",
               pallas: "#7DD3FC",
@@ -7696,17 +7789,15 @@
 
               function aspectClickQuery() {
                 const planet1Name =
-                  aspect.planet1.charAt(0).toUpperCase() +
-                  aspect.planet1.slice(1);
+                  chartLabel(aspect.planet1);
                 const planet2Name =
-                  aspect.planet2.charAt(0).toUpperCase() +
-                  aspect.planet2.slice(1);
+                  chartLabel(aspect.planet2);
                 const aspectName = aspect.aspect.toLowerCase();
                 queryChartElement(
                   `${planet1Name} ${aspectName} ${planet2Name}`,
                 );
               }
-              const aspectQuery = `${aspect.planet1.charAt(0).toUpperCase()}${aspect.planet1.slice(1)} ${aspect.aspect.toLowerCase()} ${aspect.planet2.charAt(0).toUpperCase()}${aspect.planet2.slice(1)}`;
+              const aspectQuery = `${chartLabel(aspect.planet1)} ${aspect.aspect.toLowerCase()} ${chartLabel(aspect.planet2)}`;
               registerWheelPickTarget({
                 kind: "Aspect",
                 label: aspectQuery,
@@ -8067,6 +8158,7 @@
             uranus: "#4FD0E7",
             neptune: "#4166F5",
             pluto: "#8B008B",
+            northnode: "#86c9c1",
             chiron: "#C4B5FD",
             ceres: "#86EFAC",
             pallas: "#7DD3FC",
@@ -8093,7 +8185,7 @@
             "neptune",
             "pluto",
           ];
-          const planetSymbolChars = {};
+          const planetSymbolChars = { northnode: CHART_TABLE_PLANET_CHARS.northnode };
           planetOrder.forEach((name, idx) => {
             planetSymbolChars[name] = String.fromCodePoint(
               planetSymbolCodes[idx],
@@ -8249,14 +8341,14 @@
                   })
                   .on("click", function () {
                     const planetDisplayName =
-                      planetName.charAt(0).toUpperCase() + planetName.slice(1);
+                      chartLabel(planetName);
                     const planetSign = planetData.sign || "";
                     queryChartElement(
                       `${planetDisplayName}${planetSign ? ` ${planetSign}` : ""}`,
                     );
                   });
                 const planetDisplayName =
-                  planetName.charAt(0).toUpperCase() + planetName.slice(1);
+                  chartLabel(planetName);
                 const planetQuery = `${planetDisplayName}${planetData.sign ? ` ${planetData.sign}` : ""}`;
                 registerWheelPickTarget({
                   kind: "Planet",
@@ -8346,6 +8438,9 @@
             birthChart.angles.midheaven.element
           })\n\n`;
 
+          const node = chartBodies(birthChart).northnode;
+          if (node) rawData += "North Node: " + formatLongitude(node.degree, node.sign, node.isRetrograde) +
+            (node.house && !birthChart.unknownBirthTime ? " - House " + node.house : "") + "\n\n";
           // Planetary Positions
           rawData += "Planetary Positions:\n";
           for (const [planet, data] of Object.entries(birthChart.planets)) {
@@ -8383,11 +8478,11 @@
 
           // Aspects
           rawData += "Aspects:\n";
-          birthChart.aspects.forEach((aspect) => {
+          chartDisplayAspects(birthChart).forEach((aspect) => {
             rawData += `${
-              aspect.planet1.charAt(0).toUpperCase() + aspect.planet1.slice(1)
+              chartLabel(aspect.planet1)
             } ${aspect.aspect} ${
-              aspect.planet2.charAt(0).toUpperCase() + aspect.planet2.slice(1)
+              chartLabel(aspect.planet2)
             } (${aspect.orb.toFixed(2)}° orb)\n`;
           });
 
