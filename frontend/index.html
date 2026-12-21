@@ -18,6 +18,29 @@
     <script src="https://d3js.org/d3.v7.min.js"></script>
   </head>
   <body>
+    <div id="profile-notice" role="status" aria-atomic="true">
+      <span></span>
+      <svg aria-hidden="true" viewBox="-51 -51 102 102" width="76" height="76">
+        <g stroke="var(--text-secondary)" stroke-width="1.6" fill="none">
+          <circle r="49"/><circle r="27"/>
+        </g>
+        <g fill="currentColor" text-anchor="middle" dominant-baseline="central" font-family="Segoe UI Symbol, sans-serif" font-size="16">
+          <g transform="rotate(0)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9800;&#xfe0e;</text></g>
+          <g transform="rotate(30)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9801;&#xfe0e;</text></g>
+          <g transform="rotate(60)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9802;&#xfe0e;</text></g>
+          <g transform="rotate(90)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9803;&#xfe0e;</text></g>
+          <g transform="rotate(120)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9804;&#xfe0e;</text></g>
+          <g transform="rotate(150)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9805;&#xfe0e;</text></g>
+          <g transform="rotate(180)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9806;&#xfe0e;</text></g>
+          <g transform="rotate(210)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9807;&#xfe0e;</text></g>
+          <g transform="rotate(240)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9808;&#xfe0e;</text></g>
+          <g transform="rotate(270)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9809;&#xfe0e;</text></g>
+          <g transform="rotate(300)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9810;&#xfe0e;</text></g>
+          <g transform="rotate(330)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9811;&#xfe0e;</text></g>
+        </g>
+        <path transform="scale(.55)" fill="#ffda96" d="M0 -26L4 -6 16 -16 6 -4 26 0 6 4 16 16 4 6 0 26 -4 6 -16 16 -6 4 -26 0 -6 -4 -16 -16 -4 -6Z"/>
+      </svg>
+    </div>
     <script>
       // Check if user data exists
       const userData = localStorage.getItem("userData");
@@ -203,9 +226,13 @@
                 <input
                   type="text"
                   id="profile-birth-place"
-                  placeholder="City, Country"
+                  placeholder="City, state or country"
+                  autocomplete="off" role="combobox" aria-autocomplete="list"
+                  aria-expanded="false" aria-controls="birthplace-options"
                   required
                 />
+                <div id="birthplace-options" role="listbox" aria-label="Matching birthplaces" hidden></div>
+                <small class="place-source">City suggestions from <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></small>
               </div>
               <div class="modal-actions">
                 <button
@@ -382,7 +409,7 @@
           <textarea
             id="message-input"
             rows="1"
-            placeholder="Type your message here..."
+            placeholder="Message…" aria-label="Type your message"
           ></textarea>
           <button id="send-button">Send</button>
         </div>
@@ -775,7 +802,8 @@
         border-radius: 0;
       }
       #message-input {
-        flex: 1;
+        flex: 0 1 10rem;
+        margin-left: auto;
         min-width: 0;
         padding: 10px 14px;
         border-radius: 4px;
@@ -794,6 +822,15 @@
         field-sizing: content;
         min-height: 42px;
         max-height: min(40vh, 280px);
+      }
+      #message-input:focus,
+      #message-input:not(:placeholder-shown) {
+        flex-grow: 1;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #message-input {
+          transition: flex-grow 440ms cubic-bezier(.22, .85, .3, 1), border-color 180ms ease;
+        }
       }
       #message-input::placeholder {
         color: var(--text-muted);
@@ -1308,6 +1345,7 @@
           transform: scale(1);
         }
       }
+      .chat-messages.chart-wheel-fade-in,
       .chart-wheel-container svg.chart-wheel-fade-in {
         transform-origin: center center;
         animation: chart-wheel-fade-in 2.6s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -1326,12 +1364,19 @@
           transform: scale(0.9);
         }
       }
+      .chat-messages.chart-wheel-fade-out,
       .chart-wheel-container svg.chart-wheel-fade-out {
         transform-origin: center center;
         animation: chart-wheel-fade-out 1.7s cubic-bezier(0.4, 0, 1, 1) forwards;
         pointer-events: none;
       }
+      .chat-messages.chart-wheel-fade-out,
+      .chat-messages.chart-wheel-fade-in {
+        animation-delay: 180ms;
+      }
       @media (prefers-reduced-motion: reduce) {
+        .chat-messages.chart-wheel-fade-in,
+        .chat-messages.chart-wheel-fade-out,
         .chart-wheel-container svg.chart-wheel-fade-in,
         .chart-wheel-container svg.chart-wheel-fade-out {
           animation: none;
@@ -1739,9 +1784,6 @@
         color: var(--text);
         font-size: 0.95em;
       }
-      .profile-item-row:hover {
-        background: color-mix(in srgb, var(--text) 8%, var(--surface-raised));
-      }
       .profile-item-name {
         flex: 1;
         text-align: left;
@@ -1789,9 +1831,6 @@
         cursor: pointer;
         font-size: 0.9em;
       }
-      .add-profile-btn:hover {
-        background: color-mix(in srgb, var(--text) 8%, var(--surface-raised));
-      }
       .dropdown-action-btn {
         display: block;
         width: 100%;
@@ -1805,8 +1844,24 @@
         font-size: 0.9em;
         text-align: left;
       }
-      .dropdown-action-btn:hover {
-        background: color-mix(in srgb, var(--text) 8%, var(--surface-raised));
+      :is(.settings-dropdown, .profile-dropdown)::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto;
+        height: var(--row-height, 0px);
+        transform: translateY(var(--row-top, 0px));
+        background: color-mix(in srgb, var(--text) 18%, var(--surface-raised));
+        pointer-events: none;
+        z-index: -1;
+        opacity: 0;
+      }
+      :is(.settings-dropdown, .profile-dropdown).tracking-option::before { opacity: 1; }
+      @media (prefers-reduced-motion: no-preference) {
+        :is(.settings-dropdown, .profile-dropdown)::before { transition: opacity 180ms ease; }
+        :is(.settings-dropdown, .profile-dropdown).tracking-option::before {
+          transition: transform 250ms cubic-bezier(.22, 1, .36, 1),
+                      height 250ms ease, opacity 150ms ease;
+        }
       }
       .settings-switcher {
         position: relative;
@@ -1838,7 +1893,19 @@
       .settings-dropdown {
         right: 0;
         left: auto;
-        transform-origin: top right;
+        transform-origin: var(--gear-x, calc(100% - 17px)) var(--gear-y, -17px);
+        transform: scale(0.04);
+        transition: transform 180ms ease-in, opacity 140ms ease-in, visibility 180ms;
+      }
+      .settings-dropdown.is-open {
+        transform: scale(1);
+        transition: transform 260ms cubic-bezier(.22, 1, .36, 1), opacity 130ms ease-out;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .settings-dropdown, .settings-dropdown.is-open {
+          transition: none;
+          transform: none;
+        }
       }
       .settings-dropdown .dropdown-action-btn {
         border-top: 1px solid var(--border);
@@ -1936,6 +2003,31 @@
         max-width: 400px;
         width: 90%;
       }
+      #add-profile-modal .modal-content { max-height: 94dvh; overflow-y: auto; }
+      #birthplace-options {
+        position: fixed;
+        z-index: 9999;
+        box-sizing: border-box;
+        box-shadow: 0 6px 20px #0005;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        border-radius: 9px;
+        border: 1px solid var(--border);
+        max-height: 110px;
+        overflow-y: auto;
+        background: var(--surface-raised);
+        color: var(--text);
+      }
+      #birthplace-options [role="option"] {
+        padding: 8px 10px;
+        line-height: 20px;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      #birthplace-options [role="option"]:hover,
+      #birthplace-options [aria-selected="true"] { background: #9980ff38; }
+      .place-source { display: block; font-size: 11px; margin-top: 5px; color: var(--text); opacity: .8; }
+      .place-source a { color: inherit; }
       .modal-content h3 {
         margin: 0 0 16px 0;
         color: var(--text);
@@ -2071,9 +2163,46 @@
         }
       }
 
+      #profile-notice {
+        position: fixed;
+        z-index: 10000;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        width: 184px;
+        max-width: 94vw;
+        min-height: 156px;
+        box-sizing: border-box;
+        padding: 19px 8px 23px;
+        text-align: center;
+        overflow-wrap: anywhere;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: var(--surface-raised);
+        color: var(--text);
+        font: 600 16px/20px "Segoe UI", sans-serif;
+        box-shadow: 0 12px 48px #0008, 0 0 0 100vmax #090d174d;
+        pointer-events: none;
+        opacity: 0;
+      }
+      #profile-notice.is-visible { opacity: 1; }
+      #profile-notice svg { flex: none; }
+      @media (prefers-reduced-motion: no-preference) {
+        #profile-notice { transition: opacity 120ms ease-out; }
+        #profile-notice:has(span:not(:empty)) svg {
+          animation: profile-spin 6s linear infinite;
+        }
+        @keyframes profile-spin { to { transform: rotate(360deg); } }
+      }
     </style>
+    <link rel="stylesheet" href="observatory.css" />
 
     <script src="profile_lifecycle.js"></script>
+    <script src="birthplace.js"></script>
     <script src="wheel_selection.js"></script>
     <script>
       const LAYOUT_STORAGE_KEY = "astroguideWorkspaceLayout";
@@ -2562,6 +2691,7 @@
           : "";
         document.getElementById("profile-birth-place").value =
           profile.birthPlace || "";
+        window.birthplacePicker?.reset(profile.birthLocation);
         setAsteroidCheckboxes(selectedAsteroidsFromProfile(profile));
         setFormChartSystem(profileChartSystem(profile));
         document.getElementById("add-profile-modal").classList.remove("hidden");
@@ -2592,14 +2722,19 @@
       }
       function closeHeaderDropdown(dd) {
         if (!dd) return;
-        dd.classList.remove("is-open");
+        dd.classList.remove("is-open", "tracking-option");
         const btn = headerDropdownButton(dd);
         if (btn) btn.setAttribute("aria-expanded", "false");
       }
       function openHeaderDropdown(dd) {
         if (!dd) return;
-        dd.classList.add("is-open");
         const btn = headerDropdownButton(dd);
+        if (btn && dd.id === "settings-dropdown") {
+          // Both offsets use the same switcher and ignore any in-progress scale.
+          dd.style.setProperty("--gear-x", (btn.offsetLeft + btn.offsetWidth / 2 - dd.offsetLeft) + "px");
+          dd.style.setProperty("--gear-y", (btn.offsetTop + btn.offsetHeight / 2 - dd.offsetTop) + "px");
+        }
+        dd.classList.add("is-open");
         if (btn) btn.setAttribute("aria-expanded", "true");
       }
       function toggleHeaderDropdown(dd) {
@@ -2741,9 +2876,9 @@
 
       let wheelSwitchToken = 0;
 
-      function fadeOutChartWheel() {
+      function fadeOutProfileContent(chat) {
         const svg = document.querySelector("#chart-wheel-container svg");
-        if (!svg) return Promise.resolve();
+        const clock = svg || chat;
         if (
           window.matchMedia &&
           window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -2755,33 +2890,68 @@
           function finish() {
             if (done) return;
             done = true;
-            svg.removeEventListener("animationend", onEnd);
+            clock.removeEventListener("animationend", onEnd);
             resolve();
           }
           function onEnd(e) {
-            if (e.target !== svg) return;
+            if (e.target !== clock) return;
             if (e.animationName !== "chart-wheel-fade-out") return;
             finish();
           }
-          svg.classList.remove("chart-wheel-fade-in");
-          svg.classList.remove("chart-wheel-fade-out");
-          void svg.offsetWidth;
-          svg.classList.add("chart-wheel-fade-out");
-          svg.addEventListener("animationend", onEnd);
+          const elements = svg ? [chat, svg] : [chat];
+          for (const el of elements) {
+            el.classList.remove("chart-wheel-fade-in", "chart-wheel-fade-out");
+          }
+          void chat.offsetWidth;
+          for (const el of elements) el.classList.add("chart-wheel-fade-out");
+          clock.addEventListener("animationend", onEnd);
           setTimeout(finish, 2000);
         });
       }
 
-      function switchToProfile(profileId, wheelAnim) {
+      let profileNoticeTimer;
+      async function switchToProfile(profileId, wheelAnim) {
         if (!profileSwitchShouldApply(getActiveProfileId(), profileId)) {
           closeHeaderDropdown(document.getElementById("profile-dropdown"));
           return;
         }
+        const target = profileById(profileId);
+        if (!target) return;
         const token = ++wheelSwitchToken;
-        fadeOutChartWheel().then(function () {
+        const notice = document.getElementById("profile-notice");
+        clearTimeout(profileNoticeTimer);
+        const label = notice.querySelector("span");
+        label.textContent = "Switching to " + target.name + "…";
+        notice.classList.add("is-visible");
+        function hideNotice() {
+          notice.classList.remove("is-visible");
+          profileNoticeTimer = setTimeout(() => {
+            if (token === wheelSwitchToken) label.textContent = "";
+          }, 140);
+        }
+        const chat = document.getElementById("chat-messages");
+        try {
+          await fadeOutProfileContent(chat);
           if (token !== wheelSwitchToken) return;
-          applyProfileSwitch(profileId, wheelAnim);
-        });
+          chat.classList.remove("chart-wheel-fade-out");
+          if (!profileById(profileId)) return;
+
+          const chartReady = applyProfileSwitch(profileId, wheelAnim);
+          chat.classList.add("chart-wheel-fade-in");
+          await chartReady;
+          if (token !== wheelSwitchToken) return;
+
+          // Only wait for profile fades, never the looping spinner.
+          const wheel = document.querySelector("#chart-wheel-container svg");
+          const fades = [chat, wheel]
+            .filter(Boolean)
+            .flatMap((element) => element.getAnimations())
+            .filter((animation) => animation.animationName === "chart-wheel-fade-in");
+          await Promise.allSettled(fades.map((animation) => animation.finished));
+          await new Promise(requestAnimationFrame);
+        } finally {
+          if (token === wheelSwitchToken) hideNotice();
+        }
       }
 
       function applyProfileSwitch(profileId, wheelAnim) {
@@ -2821,7 +2991,7 @@
         renderProfileDropdown();
         renderConversation(next);
         closeHeaderDropdown(document.getElementById("profile-dropdown"));
-        ensureChartLoadedForActiveProfile();
+        const chartReady = ensureChartLoadedForActiveProfile();
         // Render chart wheel for the switched profile if chart data exists
         if (next && next.birthChartData) {
           const anim = Object.assign({}, wheelAnim || {}, { fadeInWheel: true });
@@ -2835,6 +3005,7 @@
           clearChartTable();
         }
         syncChartSystemUI();
+        return chartReady;
       }
 
       // Top-level geocoding for use in chat and add-profile flow
@@ -3007,7 +3178,8 @@
         }
         const [year, month, day] = profile.birthDate.split("-").map(Number);
         const [hours, minutes] = clockTimeOrNoon(profile.birthTime);
-        const coordinates = await getCoordinates(profile.birthPlace);
+        const coordinates = profile.birthLocation?.originalQuery === profile.birthPlace
+          ? profile.birthLocation : await getCoordinates(profile.birthPlace);
         const timezone = await calculateTimezone(
           coordinates.latitude,
           coordinates.longitude,
@@ -3055,9 +3227,12 @@
           (!profileHasUnknownBirthTime(profile) && !profile.birthTime)
         )
           return;
-        fetchBirthChartForProfile(profile)
+        const generation = currentProfileWriteGeneration(profile.id);
+        return fetchBirthChartForProfile(profile)
           .then(({ chartData }) => {
-            saveActiveProfileChart(chartData);
+            if (currentProfileWriteGeneration(profile.id) !== generation ||
+                profileById(profile.id)?.birthChartData) return;
+            saveActiveProfileChart(chartData, profile.id);
           })
           .catch((err) => console.warn("[Chart preload]", err.message));
       }
@@ -5747,6 +5922,31 @@
           toggleHeaderDropdown(document.getElementById("profile-dropdown"));
         });
 
+      // Move one highlight behind the options, independent of the menu scale.
+      for (const menu of document.querySelectorAll("#settings-dropdown, #profile-dropdown")) {
+        const clear = () => menu.classList.remove("tracking-option");
+        function highlight(row) {
+          menu.style.setProperty("--row-top", row.offsetTop + "px");
+          menu.style.setProperty("--row-height", row.offsetHeight + "px");
+          if (!menu.classList.contains("tracking-option")) {
+            // Start at the first hovered row instead of sliding from the top.
+            void menu.offsetHeight;
+            menu.classList.add("tracking-option");
+          }
+        }
+        // Profile rows are rebuilt whenever the saved profiles change.
+        function trackOption(event) {
+          const row = event.target.closest(".dropdown-action-btn, .profile-item-row, .add-profile-btn");
+          if (row) highlight(row);
+        }
+        menu.addEventListener("pointerover", trackOption);
+        menu.addEventListener("focusin", trackOption);
+        menu.addEventListener("pointerleave", clear);
+        menu.addEventListener("focusout", event => {
+          if (!menu.contains(event.relatedTarget) && !menu.matches(":hover")) clear();
+        });
+      }
+
       // Settings dropdown toggle
       document
         .getElementById("settings-dropdown-btn")
@@ -5950,7 +6150,7 @@
           const [hours, minutes] = clockTimeOrNoon(birthTime);
           let coordinates;
           try {
-            coordinates = await getCoordinates(birthPlace);
+            coordinates = window.birthplacePicker?.coordinates(birthPlace) || await getCoordinates(birthPlace);
           } catch (err) {
             alert("Could not find location: " + err.message);
             return;
@@ -6010,6 +6210,7 @@
                 profile.birthTime = birthTime;
                 profile.birthTimeUnknown = timeUnknown;
                 profile.birthPlace = birthPlace;
+                profile.birthLocation = coordinates;
                 profile.selectedAsteroids = selectedAsteroids;
                 const applied = applyProfileIdentitySave(
                   profile,
@@ -6068,6 +6269,7 @@
               birthTime,
               birthTimeUnknown: timeUnknown,
               birthPlace,
+              birthLocation: coordinates,
               chartSystem: selectedChartSystem,
               selectedAsteroids,
               birthChartData,
@@ -6139,6 +6341,9 @@
           messageInput.scrollHeight > maxPx ? "auto" : "hidden";
       }
 
+      messageInput.addEventListener("transitionend", (event) => {
+        if (event.propertyName === "flex-grow") resizeMessageInput();
+      });
       sendButton.addEventListener("click", handleSendMessage);
       messageInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && !e.shiftKey) {
@@ -8255,5 +8460,6 @@
         removeSpinnerEl();
       }
     </script>
+    <script src="observatory.js"></script>
   </body>
 </html>

@@ -1,0 +1,57 @@
+/* Optional desktop workspace. Classic remains the default. */
+.obs-only {display:none}
+@media(max-width:899px){#try-observatory{display:none}}
+@media(min-width:900px){
+ body.observatory {--bg:#080f22;--surface:#16233c;--surface-raised:#202f4b;--border:#344562;--accent:#f5ca7d;--accent-hover:#ffe2a4;--message-user:#324462;padding:0;margin:0;background:var(--bg)}
+ .observatory #main-container {display:grid;grid-template-columns:minmax(0,1.48fr) minmax(370px,1fr);grid-template-rows:100dvh;gap:0;width:100%;max-width:none;padding:0;margin:0}
+ .observatory .obs-only {display:flex}
+ .observatory #main-container .chart-sidebar,.observatory #main-container .chat-container {
+   grid-row:1;width:100%;height:100%;min-height:0;max-height:none;max-width:none;margin:0;position:relative;top:auto;border-radius:0;box-shadow:none;min-width:0}
+ .observatory #main-container .chart-sidebar {grid-column:1;padding:0 20px 18px;gap:0;overflow-y:auto}
+ .observatory #main-container .chat-container {grid-column:2;padding:0 20px 20px;border-left:1px solid var(--border)}
+ .observatory .chat-header {background:transparent;margin:0;padding:0;min-height:70px;border-radius:0}
+ .observatory .layout-toggle,.observatory .chart-table-summary {display:none}
+ .observatory #chart-identity {flex:none;min-height:70px;padding:12px 228px 10px 0}
+ .observatory #active-profile-name {max-width:clamp(64px,8vw,144px)}
+ .observatory .obs-tabs {
+   position:absolute;top:10px;right:20px;isolation:isolate;margin:0;
+   width:min(100%,212px);padding:3px;flex:none;border:1px solid #53627b;border-radius:28px;
+ }
+ .observatory #chart-identity[hidden] + .obs-tabs {position:relative;inset:auto;align-self:flex-end;margin:10px 0}
+ .obs-tabs::before {
+   content:"";position:absolute;inset:3px auto 3px 3px;width:calc((100% - 6px)/3);
+   border-radius:24px;background:var(--accent);pointer-events:none;
+   transform:translateX(calc(var(--slide,0) * 100%));
+ }
+ .obs-tabs button {
+   position:relative;flex:1 1 0;min-width:0;border:0;background:none;cursor:pointer;
+   padding:0;height:42px;display:grid;place-items:center;color:var(--text);border-radius:24px;
+ }
+ .obs-tabs .obs-ink {
+   position:absolute;inset:3px;display:grid;grid-template-columns:repeat(3,1fr);
+   place-items:center;pointer-events:none;color:#091127;--icon-bg:var(--accent);
+   clip-path:inset(0 calc((2 - var(--slide,0)) * 100% / 3) 0 calc(var(--slide,0) * 100% / 3) round 24px);
+ }
+ .obs-tabs svg {pointer-events:none}
+ .obs-tabs button:focus-visible {outline:2px solid var(--text);outline-offset:2px}
+ @media(prefers-reduced-motion:no-preference) {
+   .obs-tabs {--slide-motion:450ms cubic-bezier(.22,1,.36,1)}
+   .obs-tabs::before {transition:transform var(--slide-motion)}
+   .obs-tabs .obs-ink {transition:clip-path var(--slide-motion)}
+ }
+ .observatory #chart-wheel-container {width:min(100%,max(260px,calc(100dvh - 96px)));margin:auto;flex:none;padding:0;background:transparent}
+ .observatory #chart-wheel-container svg {max-width:100%;height:auto;background:transparent}
+ .observatory #chart-table-details,.observatory #obs-aspects {display:none}
+ .observatory .chart-sidebar:not([data-view=wheel]) #chart-wheel-container {position:absolute;visibility:hidden;pointer-events:none}
+ .observatory [data-view=placements] #chart-table-details,.observatory [data-view=aspects] #obs-aspects {display:block;flex:1;overflow:auto;margin:10px 0;max-height:none}
+ .observatory #chart-table-container {max-height:none;overflow:visible}
+ .observatory #chart-table-container:empty:before {content:"Select a profile with a birth chart to see placements."}
+ #obs-aspects p {padding:14px 12px;border-bottom:1px solid var(--border);color:var(--text)}
+ .observatory #chat-messages {padding:12px 5px}
+ .observatory .message {font:16px/1.6 "Segoe UI",sans-serif}
+ .observatory .message.user-message {border-radius:16px;border-color:#475879}
+ .observatory .input-container {margin-top:16px}
+ .observatory #message-input {flex:1;border-radius:24px;background:#101c31;border-color:#52637e;padding:12px 18px}
+ .observatory #send-button {border-radius:24px;min-height:46px}
+ .observatory .follow-up-chip {border-radius:24px}
+}
