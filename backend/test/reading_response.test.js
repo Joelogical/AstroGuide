@@ -6,7 +6,7 @@ const {confirmChartExploration}=require("../chart_exploration");
 module.exports=function(){
  const arch=ensureArchitecture(timedChart());
  arch.houseChains=[{house:1,sign:"Capricorn",ruler:"saturn",rulerSign:"Capricorn",rulerHouse:1,rulerDignity:"domicile"}];
- const raw=JSON.stringify({reply:"You may notice that the way you sort through a decision changes when other people are depending on the outcome.",developedEvidenceIds:["house-ruler:1"]});
+ const raw=JSON.stringify({takeaway:"Decisions change when others depend on them.",reply:"You may notice that the way you sort through a decision changes when other people are depending on the outcome.",developedEvidenceIds:["house-ruler:1"]});
  const parsed=parseReadingResponse(raw,arch);assert.ok(parsed);
  assert.equal(parsed.reply.includes("house-ruler:"),false);
  assert.equal(readingResponseFormat(arch).json_schema.strict,true);

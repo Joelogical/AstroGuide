@@ -1,19 +1,28 @@
-/** Transport metadata is internal; the browser receives only natural reply text. */
+/** Keep interpretation summaries and evidence IDs out of the displayed reply. */
 const { explorationCatalog } = require("./chart_exploration");
 function readingResponseFormat(architecture) {
-  return { type:"json_schema",json_schema:{name:"chart_reading_reply",strict:true,schema:{
-    type:"object",additionalProperties:false,required:["reply","developedEvidenceIds"],properties:{
-      reply:{type:"string"},developedEvidenceIds:{type:"array",items:{type:"string",enum:explorationCatalog(architecture).map(item=>item.id)}},
-    },
-  }}};
+  const properties = {
+    takeaway: { type: "string" },
+    reply: { type: "string" },
+  };
+  if (architecture) {
+    const ids = explorationCatalog(architecture).map(item => item.id);
+    properties.developedEvidenceIds = { type: "array", items: { type: "string", ...(ids.length ? { enum: ids } : {}) } };
+  }
+  return { type: "json_schema", json_schema: {
+    name: "chart_reading_reply", strict: true,
+    schema: { type: "object", additionalProperties: false, required: Object.keys(properties), properties },
+  } };
 }
 function parseReadingResponse(raw, architecture) {
   try {
-    const value=JSON.parse(raw);
-    if (!value || Object.keys(value).length!==2 || typeof value.reply!=="string" || !value.reply.trim() || !Array.isArray(value.developedEvidenceIds)) return null;
-    const allowed=new Set(explorationCatalog(architecture).map(item=>item.id));
-    if(value.developedEvidenceIds.length>12 || value.developedEvidenceIds.some(id=>typeof id!=="string" || !allowed.has(id)))return null;
-    return {reply:value.reply,developedEvidenceIds:[...new Set(value.developedEvidenceIds)]};
-  } catch(_){return null;}
+    const value = JSON.parse(raw);
+    if (typeof value?.reply !== "string" || !value.reply.trim() || typeof value.takeaway !== "string") return null;
+    if (Object.keys(value).length !== (architecture ? 3 : 2)) return null;
+    const ids = architecture ? value.developedEvidenceIds : [];
+    const allowed = new Set(architecture ? explorationCatalog(architecture).map(item => item.id) : []);
+    if (!Array.isArray(ids) || ids.length > 12 || ids.some(id => !allowed.has(id))) return null;
+    return { reply: value.reply, takeaway: value.takeaway, developedEvidenceIds: [...new Set(ids)] };
+  } catch (_) { return null; }
 }
-module.exports={readingResponseFormat,parseReadingResponse};
+module.exports = { readingResponseFormat, parseReadingResponse };

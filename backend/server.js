@@ -52,6 +52,7 @@ const {
   nextConversationState,
 } = require("./conversation_state");
 const { selectInterpretiveDepth } = require("./interpretive_depth");
+const { readingDirection, rememberTakeaway, refineReading } = require("./reading_continuity");
 const { aspectThread } = require("./aspect_thread");
 const { isGeneralAstrologyQuestion } = require("./general_question");
 const { createSemanticShadow } = require("./semantic_shadow");
@@ -925,7 +926,7 @@ app.post("/api/chat", (req, res) => {
       const questionForMode = route.questionForMode;
       const clickedAspect = route.clickedAspect;
       const aspectMode = route.aspectMode;
-      const thread = aspectMode && aspectThread(message, priorConversation, birthChart);
+      const thread = aspectMode && aspectThread(message, priorConversation, birthChart, activeRoutingState);
       const chartAnalysisMode = route.chartAnalysisMode;
       const chartMode = route.chartMode;
       const topic = route.topic;
@@ -1161,6 +1162,12 @@ app.post("/api/chat", (req, res) => {
       if (interpretiveDepth && interpretiveDepth.userNote) {
         userContent += "\n\n" + interpretiveDepth.userNote;
       }
+      const trackReading = !!(chartExploration || aspectMode || chartMode || topicMode);
+      const repair = chartExploration?.phase === "repair" || interpretiveDepth?.turn === "clarify";
+      if (trackReading) userContent += readingDirection({
+        previous: activeRoutingState, thread, repair, advanced: advancedMode,
+        overview: chartExploration?.phase === "overview",
+      });
       const messages = buildGenerationMessages(
         systemContent + levelInstruction + chartInstruction,
         priorConversation,
@@ -1186,7 +1193,8 @@ app.post("/api/chat", (req, res) => {
         createArgs.functions = functions;
         createArgs.function_call = "auto";
       }
-      if (chartExploration) createArgs.response_format = readingResponseFormat(builtArchitecture);
+      const evidenceChart = chartExploration ? builtArchitecture : null;
+      if (trackReading) createArgs.response_format = readingResponseFormat(evidenceChart);
       completion = await openai.chat.completions.create(createArgs);
 
       let completionPlain;
@@ -1245,6 +1253,7 @@ app.post("/api/chat", (req, res) => {
           messages: messages,
           temperature: 0.7,
           max_tokens: 1400,
+          ...(trackReading ? { response_format: createArgs.response_format } : {}),
           presence_penalty: 0.1,
           frequency_penalty: 0.0,
         });
@@ -1258,10 +1267,18 @@ app.post("/api/chat", (req, res) => {
         completionFinal = completion;
       }
       const rawContent = completionFinal.choices[0].message.content;
-      const readingReply = chartExploration ? parseReadingResponse(rawContent, builtArchitecture) : null;
+      let readingReply = trackReading ? parseReadingResponse(rawContent, evidenceChart) : null;
+      if (trackReading && !chartExploration && !readingReply) return res.status(503).json(modelServiceFailure());
       if (chartExploration && !readingReply) {
         console.warn("[CHAT] Reading output rejected", JSON.stringify({finishReason:completionFinal.choices[0].finish_reason,contentLength:String(rawContent || "").length}));
         return sendLocalChatFallback(res, fallbackPayloadFromReq(req));
+      }
+      if (readingReply && !chartExploration && !repair && !usedExternalResources &&
+          interpretiveDepth?.turn !== "absent" && !interpretiveDepth?.unavailable &&
+          (aspectMode || chartMode) && !isPredictionQuestion(message)) {
+        const edited = await refineReading({ client: openai, history: priorConversation,
+          previous: activeRoutingState, draft: readingReply, thread, message, advanced: advancedMode, depth: interpretiveDepth });
+        if (edited && !unavailableBodyReply(edited.reply, readingConfig)) readingReply = edited;
       }
       let developedEvidenceIds = readingReply ? readingReply.developedEvidenceIds : [];
       let finalResponse = readingReply ? readingReply.reply : rawContent != null ? String(rawContent) : "";
@@ -1346,17 +1363,22 @@ app.post("/api/chat", (req, res) => {
       }
 
       followUpSuggestions = followUpSuggestions.filter(text => !unavailableBodyReply(text, readingConfig));
+      let routingState = nextConversationState(
+        route,
+        birthChart,
+        activeRoutingState,
+        interpretiveDepth,
+        confirmChartExploration(chartExploration, finalResponse, builtArchitecture, developedEvidenceIds),
+        thread,
+      );
+      if (routingState && !repair && readingReply?.takeaway && finalResponse === readingReply.reply) {
+        routingState = { ...routingState, takeaways: rememberTakeaway(activeRoutingState?.takeaways, readingReply.takeaway) };
+      }
       return res.json({
         response: String(finalResponse),
         followUpSuggestions,
         followUpQuestion: followUpSuggestions[0] || null,
-        routingState: nextConversationState(
-          route,
-          birthChart,
-          activeRoutingState,
-          interpretiveDepth,
-          confirmChartExploration(chartExploration, finalResponse, builtArchitecture, developedEvidenceIds),
-        ),
+        routingState,
         ...(memoryUpdate != null && Object.keys(memoryUpdate).length > 0
           ? { memoryUpdate }
           : {}),

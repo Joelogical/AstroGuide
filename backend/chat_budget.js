@@ -23,10 +23,18 @@ function chatBudget(client, response, totalMs = 55000) {
       parentSignal?.removeEventListener("abort", cancel);
     }
   }
-  function create(args, options = {}) {
-    return run((signal, timeout) => client.chat.completions.create(args, {
+  async function create(args, options = {}) {
+    const result = await run((signal, timeout) => client.chat.completions.create(args, {
       ...options, timeout, signal, maxRetries: 0,
     }), options.timeout ?? 40000, options.signal);
+    // Never persist partial prose or execute truncated function arguments.
+    const choice = result?.choices?.[0];
+    if (!choice?.message || !["stop", "function_call"].includes(choice.finish_reason)) {
+      throw Object.assign(new Error("Incomplete model response"), {
+        code: "INCOMPLETE_COMPLETION", status: 503,
+      });
+    }
+    return result;
   }
   return { run, model: { chat: { completions: { create } } } };
 }

@@ -1,0 +1,27 @@
+const assert = require("node:assert/strict");
+const { rememberTakeaway, cleanTakeaways, refineReading } = require("../reading_continuity");
+const { isClarificationOrDisagreement } = require("../intent_router");
+const { parseReadingResponse } = require("../reading_response");
+module.exports = async function () {
+  assert.ok(isClarificationOrDisagreement("Can you rephrase that in everyday language?"));
+  assert.deepEqual(cleanTakeaways([null, {}, "  First   idea ", "x".repeat(201)]), ["First idea"]);
+  assert.deepEqual(rememberTakeaway(["One", "Two"], "one"), ["Two", "one"]);
+  assert.equal(rememberTakeaway(Array(12).fill("a"), "b").length, 12);
+  assert.equal(parseReadingResponse('{"reply":"unverified"}', null), null);
+  const previous = { takeaways: ["Acting on ideas quickly"] };
+  const thread = { mode: "bridge", instruction: "Mercury sextile Mars, Venus square Mars" };
+  const response = { reply: "Mercury and Mars may speed up a choice that Venus would rather take time over.", takeaway: "A fast choice can outrun affection." };
+  const check = async value => {
+    const client = { chat: { completions: { async create(args) {
+      assert.ok(args.messages[1].content.includes(previous.takeaways[0]));
+      if (value === null) throw Error("unavailable");
+      return { choices: [{ message: { content: JSON.stringify(value) } }] };
+    } } } };
+    return refineReading({ client, history: [], previous, thread, draft: response, message: "Venus square Mars" });
+  };
+  assert.equal((await check(response)).reply, response.reply);
+  for (const invalid of [null, {}, { ...response, reply: "Only Venus and Mars." },
+    { ...response, reply: response.reply + " Also Jupiter." }, { ...response, takeaway: previous.takeaways[0] }]) {
+    assert.equal(await check(invalid), null);
+  }
+};

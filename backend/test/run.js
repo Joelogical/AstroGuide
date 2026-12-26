@@ -1,4 +1,6 @@
 const tests = [
+  ["./reading_continuity.test", require("./reading_continuity.test")],
+  ["./long_conversation.test", require("./long_conversation.test")],
   ["./chat_endpoint.test", require("./chat_endpoint.test")],
   ["./chat_reliability.test", require("./chat_reliability.test")],
   ["./model_service_failure.test", require("./model_service_failure.test")],

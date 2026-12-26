@@ -76,7 +76,7 @@ function isClarificationOrDisagreement(message) {
     if (/^(what do you mean|what does that mean|can you clarify|could you clarify|please clarify|i dont understand|i do not understand|i dont get it|huh|come again|say that again|can you rephrase|i disagree|i dont agree|i do not agree|thats wrong|thats not right|that is wrong|that is not right|thats incorrect|i dont think so|that doesnt make sense|that does not make sense|no thats wrong|no thats not right)$/.test(clause)) {
       return true;
     }
-    return /^(?:(?:can|could|would) you )?(?:please )?(?:explain|clarify|rephrase|repeat)(?: (?:that|it))?(?: (?:again|more simply|more clearly|in simpler terms|in plain language))?$/.test(clause);
+    return /^(?:(?:can|could|would) you )?(?:please )?(?:explain|clarify|rephrase|repeat)(?: (?:that|it))?(?: (?:again|more simply|more clearly|in simpler terms|in plain language|in everyday language|in everyday words))?$/.test(clause);
   });
 }
 
@@ -501,6 +501,7 @@ function isRepeatPrompt(currentMsg, history) {
 }
 
 module.exports = {
+  isContextOnlyFollowUp,
   routeChatIntent,
   isRepeatPrompt,
   isVagueFollowUp,

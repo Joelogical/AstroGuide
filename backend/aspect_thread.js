@@ -1,5 +1,7 @@
 const { parseClickedAspect } = require("./chart_architecture");
 
+const { isContextOnlyFollowUp } = require("./intent_router");
+
 function key(a) {
   return [a.planet1, a.planet2].sort().join("/") + "/" + a.aspect;
 }
@@ -27,7 +29,7 @@ function aspectTheme(a) {
   return themes[pair];
 }
 
-function aspectThread(message, history, chart) {
+function aspectThread(message, history, chart, previous) {
   const current = parseClickedAspect(message);
   if (!current) return null;
   const focus = label(current);
@@ -53,7 +55,21 @@ function aspectThread(message, history, chart) {
   if (!available.has(key(current))) return null;
   const selected = new Map([[key(current), current]]);
   const points = new Set([current.planet1, current.planet2]);
-  for (const turn of history.filter(t => t.role === "user").slice(-6).reverse()) {
+  const turns = history.filter(t => t?.role === "user").slice(-6).reverse();
+  // A run of follow-ups can outlast the browser's ten-message window.
+  if (previous?.aspect && turns.length && turns.every(t => isContextOnlyFollowUp(t.content))) {
+    turns.push({ content: label(previous.aspect) });
+  }
+  // The connection chip can still be visible after a linked selection has
+  // fallen out of history. Only restore links for the same active aspect.
+  if (previous?.aspect && key(previous.aspect) === key(current) && mode !== "bridge") {
+    for (const id of previous.linkedAspects || []) {
+      const contact = available.get(id);
+      if (contact) turns.push({ content: label(contact) });
+    }
+  }
+  for (const turn of turns) {
+    if (isContextOnlyFollowUp(turn.content)) continue;
     const a = parseClickedAspect(turn.content);
     if (!a || !available.has(key(a))) break;
     if (!points.has(a.planet1) && !points.has(a.planet2)) break;
@@ -71,11 +87,13 @@ function aspectThread(message, history, chart) {
   const instruction = mode === "deepen"
     ? "Deepen only " + focus + ". Give a fresh concrete example. Leave earlier contacts out."
     : context + (mode === "connect"
-      ? " Synthesize all these contacts as one pattern. Explain how their effects reinforce or complicate one another in one everyday situation."
-      : " Lead with " + focus + ". Briefly connect it to the earlier contacts, showing what this adds or changes in one concrete situation.");
+      ? " Synthesize all these contacts as one pattern. Explain how their effects reinforce or complicate one another in one everyday decision."
+      : " Lead with " + focus + ". Briefly connect it to the earlier contacts, showing what this adds or changes in one concrete decision.");
   return {
+    mode,
+    linkedAspects: [...selected.keys()].slice(1, 6),
     instruction: instruction + " Respect the current reading level. Avoid separate mini-readings and unsupported configurations. Do not search the web or save a chart summary.",
-    suggestions: mode === "connect" ? [deepen, "Want to see how this pattern plays out in everyday life?"]
+    suggestions: mode === "connect" ? [deepen, "Curious where these influences might pull you in different directions?"]
       : mode === "deepen" ? [connect, "Want to explore practical ways to work with " + focus + "?"]
       : [connect, deepen],
   };

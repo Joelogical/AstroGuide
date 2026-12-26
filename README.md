@@ -135,6 +135,14 @@ legacy prose as before. The metadata is a model report of evidence use, not an
 independent check of factual accuracy or fresh meaning. Malformed or unsupported
 metadata takes the existing local fallback path, rather than displaying raw JSON.
 
+For individual chart selections, AstroGuide keeps the active subject and up to
+12 earlier subjects per profile. It records which parts of a placement, house,
+angle or aspect the model was asked to cover. A return visit can resume after
+the ten-message history window rolls over. Related aspect chips can carry up
+to five earlier contacts, checked against the active chart. These records store
+identifiers, not additional transcript text. Run `node backend/test/run.js`
+to check the conversation flow with simulated model replies.
+
 The planner ranks computed placements, major and minor planetary aspects,
 individual house-ruler relationships, and dispositor chains. It assigns a small
 selection of different evidence types, then records supported evidence mentions

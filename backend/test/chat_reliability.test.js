@@ -10,7 +10,7 @@ module.exports = async function () {
   let pending;
   const client = { chat: { completions: { create(args, options) {
     pending = options;
-    return args.stall ? new Promise(() => {}) : Promise.resolve("ready");
+    return args.stall ? new Promise(() => {}) : Promise.resolve({ choices: [{ finish_reason: "stop", message: { content: "ready" } }] });
   } } } };
   const { model, run } = chatBudget(client, response);
   const create = model.chat.completions.create;
@@ -18,7 +18,7 @@ module.exports = async function () {
   assert.equal(pending.signal.aborted, true);
   assert.equal(pending.maxRetries, 0);
   assert.equal(response.listenerCount("close"), 0);
-  assert.equal(await create({}), "ready");
+  assert.equal((await create({})).choices[0].message.content, "ready");
   const closed = create({ stall: true });
   response.emit("close");
   await assert.rejects(closed, { code: "CHAT_TIMEOUT" });
@@ -27,6 +27,14 @@ module.exports = async function () {
   assert.equal(response.listenerCount("close"), 0);
   const expired = chatBudget(client, response, 0);
   await assert.rejects(expired.run(() => assert.fail("past deadline")), { code: "CHAT_TIMEOUT" });
+
+  const complete = choice => chatBudget({ chat: { completions: {
+    create: async () => ({ choices: [choice] }),
+  } } }, response).model.chat.completions.create({});
+  const call = { function_call: { name: "save_chart_summary", arguments: "{}" } };
+  assert.ok(await complete({ finish_reason: "function_call", message: call }));
+  await assert.rejects(complete({ finish_reason: "length", message: call }), { code: "INCOMPLETE_COMPLETION" });
+  await assert.rejects(complete(null), { code: "INCOMPLETE_COMPLETION" });
 
   // Exercise the actual browser queue and fetch handler with controlled failures.
   const html = fs.readFileSync(path.join(__dirname, "../../frontend/index.html"), "utf8");
