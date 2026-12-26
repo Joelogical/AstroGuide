@@ -1,3 +1,7 @@
+@media(min-width:768px) {
+ body:not(.observatory) #chart-wheel-container {padding:10px}
+ body:not(.observatory) #chart-wheel-container > svg {width:100%;height:auto}
+}
 /* Optional desktop workspace. Classic remains the default. */
 .obs-only {display:none}
 @media(max-width:899px){#try-observatory{display:none}}
@@ -11,7 +15,8 @@
  .observatory #main-container .chat-container {grid-column:2;padding:0 20px 20px;border-left:1px solid var(--border)}
  .observatory .chat-header {background:transparent;margin:0;padding:0;min-height:70px;border-radius:0}
  .observatory .layout-toggle,.observatory .chart-table-summary {display:none}
- .observatory .chat-header {justify-content:flex-end}
+ .observatory .chat-header-controls {justify-content:space-between}
+ .observatory .profile-dropdown {left:0;right:auto;transform-origin:top left}
  .observatory .chart-sidebar > .app-title {
    display:flex;align-items:center;flex:0 0 70px;margin:0;padding-right:228px;
    border-bottom:1px solid var(--border);font-size:1.2rem;font-weight:650;
@@ -21,8 +26,12 @@
    flex:none;min-height:0;padding:10px 0 0;border-bottom:0;text-align:left;
  }
  .observatory #chart-identity-meta {white-space:normal;overflow-wrap:anywhere}
- .observatory [data-view=wheel]:has(#chart-identity:not([hidden])) #chart-wheel-container {
-   width:min(100%,max(260px,calc(100dvh - 150px)));
+ .observatory [data-view=wheel] #chart-wheel-container {
+   container-type:size;display:grid;place-items:center;
+   width:100%;min-height:260px;flex:1 1 0;
+ }
+ .observatory [data-view=wheel] #chart-wheel-container > svg {
+   width:min(100cqw,100cqh);height:auto;
  }
  .observatory #active-profile-name {max-width:clamp(64px,8vw,144px)}
  .observatory .obs-tabs {
@@ -78,7 +87,7 @@
    padding:18px 18px 10px;background:#131e31;border:1px solid #35445c;
    border-bottom:0;border-radius:16px 16px 0 0;
  }
- .aspect-table th {position:sticky;top:0;z-index:1;background:#131e31;font:400 13px "Segoe UI",sans-serif;color:#bac7da;padding:10px 0;border-bottom:1px solid #59657a}
+ .aspect-table th {position:sticky;top:0;z-index:4;background:#131e31;font:400 13px "Segoe UI",sans-serif;color:#bac7da;padding:10px 0;border-bottom:1px solid #59657a}
  .aspect-table td {font:14px "Segoe UI",sans-serif;padding:10px 0;white-space:nowrap}
  .aspect-table tbody tr + tr td {border-top:1px solid #344155}
  .aspect-table :is(td,th):last-child {text-align:right;color:#bac7da;font-variant-numeric:tabular-nums}
@@ -224,7 +233,7 @@
   display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));
   width:100%;max-width:calc(var(--count) * 54px);min-width:calc(var(--count) * 34px);margin:auto;
 }
-.matrix-cells > * {
+.matrix-cells > :is(div,button) {
   display:flex;align-items:center;justify-content:center;flex-direction:column;
   aspect-ratio:1;min-width:0;padding:0;border:1px solid #35445c;margin:0 -1px -1px 0;
   color:var(--text);background:#101a2d;
@@ -236,5 +245,27 @@
 .matrix-cells .aspect-mark {margin:0}
 .matrix-cells .aspect-mark svg {width:17px;height:17px}
 .matrix-cells small {font:10px/1.1 "Segoe UI",sans-serif;color:#c6d3e6;font-variant-numeric:tabular-nums}
-.matrix-cells button:is(:hover,:focus-visible) {background:#2c405e;outline:1px solid var(--accent);outline-offset:-1px;z-index:1}
+.matrix-cells button:focus-visible {outline:1px solid var(--accent);outline-offset:-1px;z-index:1}
 .matrix-cells :is([data-aspect=semisextile],[data-aspect=quincunx]) .aspect-mark {color:#77d6ad}
+
+.aspect-rows,.matrix-cells,.placement-grid {position:relative; isolation:isolate}
+.aspect-rows tbody tr,.placement-grid [data-point] {position:relative}
+.aspect-rows .placement-ask,.placement-grid .placement-ask {
+  position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;border:0;
+  background:transparent;cursor:pointer;border-radius:6px;z-index:2;
+}
+.placement-ask:focus-visible {outline:2px solid var(--text);outline-offset:-2px}
+.placement-highlight,.placement-tip {position:absolute;top:0;left:0;pointer-events:none}
+.placement-highlight {
+  z-index:1;background:rgba(190,198,211,.18);border-radius:6px;opacity:0;
+}
+.placement-highlight.active {opacity:1}
+.placement-tip {
+  z-index:3;background:#27354b;color:#f1f4fa;padding:6px 10px;border:1px solid #53627b;
+  border-radius:7px;box-shadow:0 4px 12px #0004;font:12px/1.4 "Segoe UI",sans-serif;
+  width:max-content;max-width:100%;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .placement-highlight {transition:opacity 180ms ease}
+  .placement-highlight.active {transition:opacity 150ms ease,transform 250ms cubic-bezier(.22,1,.36,1),width 250ms ease,height 250ms ease}
+}

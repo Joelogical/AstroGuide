@@ -890,7 +890,7 @@ function getFunctionDefinitions() {
     },
     {
       name: "update_profile_memory",
-      description: "Save what you learned about this person so the app can remember for future messages. Call this when the user shares life themes, goals, preferences, or after you give a substantial interpretation. Use short, clear labels (e.g. 'career/10th house', 'relationship patterns', 'focus on strengths'). This makes the chat feel continuous and premium—you can later say things like 'Earlier we discussed your career pattern; this connects to that same 10th house theme.'",
+      description: "Save what you learned about this person so the app can remember for future messages. Call this when the user shares life themes, goals, preferences, or after you give a substantial interpretation. Use short, clear labels (e.g. 'career/10th house', 'relationship patterns'). This makes the chat feel continuous and premium—you can later say things like 'Earlier we discussed your career pattern; this connects to that same 10th house theme.'",
       parameters: {
         type: "object",
         properties: {
@@ -903,11 +903,6 @@ function getFunctionDefinitions() {
             type: "array",
             items: { type: "string" },
             description: "Goals or interests the user has mentioned (e.g. 'understand relocation', 'relationship timing').",
-          },
-          sensitivityFlags: {
-            type: "array",
-            items: { type: "string" },
-            description: "Sensitivity preferences (e.g. 'softer language', 'focus on strengths'). Only if the user has expressed these.",
           },
           priorTopicsSummary: {
             type: "string",

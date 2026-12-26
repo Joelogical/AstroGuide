@@ -34,7 +34,7 @@
     const unknown =
       chart.unknownBirthTime || birth.unknownBirthTime ? "unknown-time" : "known-time";
     return [
-      system,
+      chart.houseSystem === "equal" ? system + ":equal" : system,
       unknown,
       identityPart(birth.date),
       identityPart(birth.time),

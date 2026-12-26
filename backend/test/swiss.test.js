@@ -10,7 +10,7 @@ function near(actual, expected) {
 }
 
 async function test() {
-  const chart = await calculateNatalChart({
+  const input = {
     year: 2000,
     month: 1,
     day: 1,
@@ -19,7 +19,8 @@ async function test() {
     latitude: 51.5,
     longitude: 0,
     timezone: 0,
-  });
+  };
+  const chart = await calculateNatalChart(input);
   assert.equal(chart.planets.sun.sign, "Capricorn");
   near(chart.planets.sun.degree, 280.3689);
   assert.equal(chart.planets.sun.house, 10);
@@ -54,6 +55,35 @@ async function test() {
   })[0];
   assert.equal(annotated.aspect, "sextile");
   assert.equal(typeof annotated.applying, "boolean");
+
+  const { houseAnswer, houseContext, applyEqualHouses } = require("../house_system");
+  const equal = await calculateNatalChart({ ...input, houseSystem: "equal", asteroids: ["chiron"] });
+  assert.equal(equal.houseSystem, "equal");
+  assert.equal(chart.houseSystem, "placidus");
+  const asc = equal.angles.ascendant.degree;
+  equal.houses.forEach((h, i) => near(h.degree, (asc + 30 * i) % 360));
+  near(equal.angles.midheaven.degree, chart.angles.midheaven.degree);
+  near(equal.houses[9].degree, 294.2873);
+  assert.equal(buildChartArchitecture(equal).planetConditions.sun.house, 9);
+  assert.equal(equal.planets.sun.sign, chart.planets.sun.sign);
+  assert.equal(equal.points.northNode.house, 4);
+  const converted = await calculateNatalChart({ ...input, asteroids: ["chiron"] });
+  applyEqualHouses(converted);
+  assert.equal(converted.asteroids.chiron.house, equal.asteroids.chiron.house);
+  assert.deepEqual(converted.aspects, equal.aspects);
+  assert.deepEqual(converted.planets, equal.planets);
+  assert.match(houseContext(equal), /MC in Capricorn in house 9/);
+  assert.match(houseAnswer("What changed between Placidus and Equal houses?", equal), /Sun: house 10 .*house 9/);
+  assert.match(houseAnswer("Compare Equal houses and Placidus", chart), /Mercury → Venus/);
+  assert.match(houseAnswer("Which house system am I using?", equal), /Equal/);
+  const unknown = await calculateNatalChart({ ...input, houseSystem: "equal", unknownBirthTime: true });
+  assert.equal(unknown.houseSystem, null);
+  assert.equal(unknown.planets.sun.house, null);
+  assert.equal(houseContext(unknown), "");
+  const serverKey = require("../conversation_state").chartKeyFromChart;
+  const browserKey = require("../../frontend/profile_lifecycle").chartKeyFromChart;
+  assert.equal(serverKey(equal), browserKey(equal));
+  assert.notEqual(serverKey(equal), serverKey(chart));
 }
 
 module.exports = test;

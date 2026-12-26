@@ -32,9 +32,11 @@ async function planContinuation({ client, plan, timeoutMs = 6000 }) {
     const candidate = plan.candidates.find(c => c.id === value.evidenceId);
     if (!candidate || !value.newAngle.trim()) return fallback("unsupported_evidence");
     const directive = plan.directive.split("\n").filter(line => !line.startsWith("ASSIGNED ") &&
+      !line.startsWith("INTERNAL QUESTION FOR THIS OBSERVATION") &&
       !line.startsWith("CONTENT PLAN (") && !line.startsWith("DO NOT REPEAT THIS PREVIOUS CONCLUSION:") &&
       !line.startsWith("Develop this distinct contribution")).concat([
       "ASSIGNED " + candidate.id + ": " + candidate.evidence,
+      ...(candidate.question ? ["INTERNAL QUESTION FOR THIS OBSERVATION: " + candidate.question] : []),
       "CONTENT PLAN (interpretive direction only; computed evidence remains authoritative): " + value.newAngle,
       "DO NOT REPEAT THIS PREVIOUS CONCLUSION: " + value.avoidRepeating,
       "Develop this distinct contribution in natural conversation. Do not turn it back into the earlier thesis or add a generic growth/balance conclusion.",

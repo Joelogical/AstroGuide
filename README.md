@@ -107,6 +107,33 @@ without report headings or a menu inside the reply. Separate continuation chips
 remain available. Internal summary storage
 fields are not exposed as a generation outline. Clarification keeps the same
 focus and uses the same conversational presentation.
+Developed supporting chart factors are recorded from the reply that actually
+discusses them, even when they were not the primary assignment. Clarification
+does not migrate or consume additional evidence. Broad personal-reading prompts
+receive the computed chart-facts block as well as the selected evidence, so a
+chain-only focus does not leave planetary placements for the model to guess.
+Each selected factor also has an internal interpretive question about a specific
+choice, response or area of experience. These questions are directions to explore,
+not asserted personality facts or headings for the user. When supported alternatives
+exist, a broad continuation prefers a different recent house domain; an explicit
+request to stay on a subject still follows that subject.
+Clarification keeps the preceding meaning and focus instead of also requesting
+a new observation. If exploration-chip generation fails or filters every result,
+the reply retains simple clarification and continuation controls. Local synthesis
+also honors unknown birth time: placeholder houses and angles are not displayed.
+Model credit exhaustion and rate limits return an explicit service error instead
+of a repeated local reading. Chrome displays the cause and a control that restores
+the failed message to the composer. This does not advance chart coverage or append
+the service notice to the model's conversation history. Credit exhaustion requires
+restoring the configured model account's balance before live readings can resume.
+
+Broad-reading generation returns structured internal output: natural `reply`
+text and `developedEvidenceIds`. IDs are validated against the computed catalog
+and stripped from the displayed reply. This lets ordinary wording retain coverage
+without forcing technical labels into each paragraph. Coverage also recognizes
+legacy prose as before. The metadata is a model report of evidence use, not an
+independent check of factual accuracy or fresh meaning. Malformed or unsupported
+metadata takes the existing local fallback path, rather than displaying raw JSON.
 
 The planner ranks computed placements, major and minor planetary aspects,
 individual house-ruler relationships, and dispositor chains. It assigns a small
@@ -258,6 +285,22 @@ The skipped whole-chart continuation is covered by deterministic routing tests:
 seven turns retain whole-chart intent beyond the rolling history cutoff.
 Separate tests verify that coherent whole-chart history remains representable
 in the shadow contract. These tests do not assess generated reply quality.
+
+## Longer-conversation evaluation
+
+`node backend/evaluate_conversation_progression.js` is a zero-call dry run.
+Add `--live --base http://localhost:3006 --output results.json` to run 32 chat
+requests (plus chip generation): two synthetic charts, both reading levels,
+eight turns each. Use an isolated backend with both semantic modes off; the
+evaluator verifies those modes through `/api/test`. Output paths must be new,
+so failed baselines are preserved. Results include full synthetic replies.
+
+Checks cover chart-bound state, retained and advancing evidence, clarification,
+exact repeats, explicit planetary-sign claims, chips and the history cutoff.
+Passing checks does not prove fresh meaning, factual completeness or natural
+dialogue. The sign check only covers narrow, explicit placement statements.
+Interpretations still require review. The initial scenarios combine timed/modern
+and unknown-time/traditional settings; they are not a full factorial comparison.
 
 ## License
 

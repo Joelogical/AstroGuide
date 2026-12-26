@@ -187,6 +187,9 @@ async function generateFollowUpSuggestionsLLM(openai, params) {
   if (!shouldOfferFollowUps(userMessage, assistantResponse)) {
     return [];
   }
+  // Keep the controls available when generation or evidence filtering leaves
+  // no chips. These actions assert no new chart facts and use existing routes.
+  const emptyResult = () => exploration ? ["Can you rephrase that?", "Tell me more"] : [];
 
   const chartFacts = exploration ? "" : buildCompactChartFacts(birthChart);
   const summaryStr = exploration ? "" : summarizeChartSummary(chartSummary);
@@ -309,7 +312,7 @@ If you only have one good question, return one.`;
         { role: "system", content: system },
         { role: "user", content: userBlock },
       ],
-    });
+    }, { timeout: 4000, maxRetries: 0 });
     const raw = completion.choices[0].message.content || "{}";
     const parsed = JSON.parse(raw);
     const arr = Array.isArray(parsed.suggestions)
@@ -367,10 +370,10 @@ If you only have one good question, return one.`;
       return [picked[0]];
     }
     rememberChips(picked);
-    return picked;
+    return picked.length ? picked : emptyResult();
   } catch (err) {
     console.warn("[followup_suggestions] LLM error:", err.message);
-    return [];
+    return emptyResult();
   }
 }
 

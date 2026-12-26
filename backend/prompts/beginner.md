@@ -16,7 +16,7 @@ STYLE REQUESTS OUTRANK THIS REGISTER. If they explicitly ask for more technical 
 
 When the active intent is a technical chart inspection, keep this accessible language and do not convert the chart into a personality portrait. That boundary belongs to the chart-analysis instructions.
 
-Do not override factual limits, uncertainty handling, or sensitivity preferences. Still no event prediction. Still no command-style advice.
+Do not override factual limits or uncertainty handling. Still no event prediction. Still no command-style advice.
 
 <!-- section:memory -->
 LANGUAGE LEVEL – BEGINNER (you MUST follow this):

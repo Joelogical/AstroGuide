@@ -77,6 +77,13 @@ module.exports = function () {
   const broader = selectChartExploration({ route: reproRoute, architecture: arch, previous: broadlyStarted });
   assert.ok(/^(dispositor:|aspect:.*:semisquare$)/.test(broader.presented[0]), "open less-explored rulership or minor-aspect families before another major-aspect tour");
   assert.ok(broader.directive.includes(repetitiveMeaning), "generation receives the actual previous meaning, not just labels");
+  const careerArch = { ...arch,planetConditions:{...arch.planetConditions,sun:{...arch.planetConditions.sun,house:10}},
+    houseChains:[{house:10,sign:"Capricorn",ruler:"saturn",rulerSign:"Capricorn",rulerHouse:1},
+      {house:4,sign:"Cancer",ruler:"moon",rulerSign:"Cancer",rulerHouse:7}] };
+  const afterCareer=selectChartExploration({route:reproRoute,architecture:careerArch,
+    previous:{exploration:{covered:["placement:sun"],lastFocus:["placement:sun"]}}});
+  const picked=explorationCatalog(careerArch).find(item=>item.id===afterCareer.presented[0]);
+  assert.equal(picked.domains.includes("house:10"),false,"a new technique must not immediately reopen the same career domain when supported alternatives exist");
   let state = null, history = [], selected = [];
   for (let turn = 0; turn < 20; turn++) {
     const message = turn === 0 ? "Tell me about myself" : turn % 2 ? "Tell me more about myself" : "Tell me more";
@@ -96,7 +103,7 @@ module.exports = function () {
     assert.ok(state);
     history = [...history, { role: "user", content: message }, { role: "assistant", content: reply }].slice(-10);
   }
-  assert.equal(selected.length, catalog.length);
+  assert.equal(state.exploration.covered.length, catalog.length);
   assert.ok(selected.some(id => id.endsWith(":semisquare")));
   assert.equal(history.some(h => h.content === "Tell me about myself"), false);
   const exhaustedRoute = routeChatIntent({ message: "Tell me more", history, validatedState: state });
@@ -107,8 +114,11 @@ module.exports = function () {
   const freshRoute = routeChatIntent({ message: "Tell me about myself" });
   const fresh = selectChartExploration({ route: freshRoute, architecture: arch });
   assert.equal(confirmChartExploration(fresh, "Here is a generic repeated portrait.", arch).exploration.covered.length, 0);
-  const prompt = composeSystemContent({ thesisMode: true, question: "Tell me more about myself", preferredMode: "beginner", chartExploration: fresh });
+  const prompt = composeSystemContent({ thesisMode: true, question: "Tell me more about myself", preferredMode: "beginner", chartExploration: fresh, chartFactsOnly:"Jupiter in Sagittarius — supplied computed fact." });
   assert.ok(prompt.includes("CUMULATIVE CHART EXPLORATION"));
+  assert.ok(prompt.includes("INTERNAL QUESTION FOR THIS OBSERVATION"));
+  assert.ok(prompt.includes("never invent a personal event"));
+  assert.ok(prompt.includes("Jupiter in Sagittarius — supplied computed fact."),"broad personal replies must receive the computed placements, including facts omitted from a selected chain");
   assert.equal(prompt.includes("go further into the same pattern"), false);
   const other = { ...chart, birthData: { date: "2000-01-01" } };
   assert.equal(validateConversationState(state, other), null);
@@ -131,6 +141,18 @@ module.exports = function () {
   const repairPlan = selectChartExploration({ route: freshRoute, architecture: arch,
     previous: { exploration: { covered: [catalog[0].id], lastFocus: [catalog[0].id] } }, repair: true });
   assert.ok(repairPlan.directive.includes("PREVIOUS FOCUS: " + catalog[0].evidence));
+  assert.ok(repairPlan.directive.includes("CLARIFICATION, NOT EXPLORATION"));
+  assert.equal(repairPlan.directive.includes("Begin with a new observation"), false);
+  assert.equal(repairPlan.directive.includes("Mention old factors only to explain a genuinely new connection"), false);
+  assert.ok(fresh.directive.includes("Begin with a new observation"));
   const repairConfirmed = confirmChartExploration(repairPlan, "A simpler explanation.", arch);
   assert.deepEqual(repairConfirmed.exploration.lastFocus, [catalog[0].id]);
+  const supporting = explorationCatalog(arch).find(i => i.id === "placement:saturn");
+  const supportingReply = supporting.evidence + ". This placement adds an important dimension to the earlier interpretation, particularly in how the person approaches responsibilities and their public identity.";
+  const withSupport = confirmChartExploration({ phase:"explore",presented:[catalog[0].id],alreadyCovered:[] },supportingReply,arch);
+  assert.ok(withSupport.exploration.covered.includes("placement:saturn"),"supporting evidence must be recorded immediately when developed");
+  const repairWithLegacyHistory = selectChartExploration({ route:freshRoute,architecture:arch,previous:{exploration:{covered:[],lastFocus:[]}},
+    history:[{role:"assistant",content:supportingReply}],repair:true });
+  assert.deepEqual(repairWithLegacyHistory.alreadyCovered,[],"a repair cannot silently migrate old coverage");
+  assert.deepEqual(confirmChartExploration(repairWithLegacyHistory,supportingReply,arch).exploration.covered,[],"a repair cannot consume a new factor");
 };

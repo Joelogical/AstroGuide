@@ -170,34 +170,58 @@
                 ⚙
               </button>
               <div id="settings-dropdown" class="settings-dropdown">
-                <button
-                  type="button"
-                  id="settings-profile-preferences-btn"
-                  class="dropdown-action-btn"
-                >
-                  Profile preferences
-                </button>
-                <button
-                  type="button"
-                  id="clear-chat-dropdown-btn"
-                  class="dropdown-action-btn"
-                >
-                  Clear Chat
-                </button>
-                <button
-                  type="button"
-                  id="view-raw-data-settings-btn"
-                  class="dropdown-action-btn"
-                >
-                  View Raw Data
-                </button>
-                <button
-                  type="button"
-                  id="logout-settings-btn"
-                  class="dropdown-action-btn"
-                >
-                  Log out
-                </button>
+                <button type="button" class="dropdown-action-btn" aria-expanded="false" aria-controls="chart-options">Chart settings</button>
+                <button type="button" class="dropdown-action-btn" aria-expanded="false" aria-controls="reading-options">Reading preferences</button>
+                <button type="button" class="dropdown-action-btn" aria-expanded="false" aria-controls="appearance-options">Appearance</button>
+                <button type="button" id="clear-chat-dropdown-btn" class="dropdown-action-btn">Clear chat</button>
+                <button type="button" id="logout-settings-btn" class="dropdown-action-btn">Log out</button>
+                <div id="settings-submenu" hidden>
+                  <button type="button" id="settings-back" aria-label="Back to settings"></button>
+                  <fieldset id="quick-preferences">
+                    <section id="chart-options">
+                    <div class="pref-group">
+                      <span id="system-label">Chart system</span>
+                      <div class="pref-slider" id="chart-system-toggle" role="group" aria-labelledby="system-label">
+                        <button type="button" id="chart-system-modern" data-system="modern">Modern</button>
+                        <button type="button" id="chart-system-traditional" data-system="traditional">Traditional</button>
+                      </div>
+                    </div>
+                    <div class="pref-group">
+                      <span id="house-label">House system</span>
+                      <div class="pref-slider" id="house-system-toggle" role="group" aria-labelledby="house-label">
+                        <button type="button" data-house="placidus">Placidus</button>
+                        <button type="button" data-house="equal">Equal</button>
+                      </div>
+                      <small id="house-time-note" hidden>Requires a known birth time</small>
+                    </div>
+                    <details id="asteroid-settings">
+                      <summary class="dropdown-action-btn">Asteroids <small id="asteroid-count"></small></summary>
+                      <div class="pref-options">
+                        <small id="asteroid-off" hidden>Switch to Modern to use asteroids.</small>
+                        <button type="button" id="asteroid-select-all">Select all</button>
+                        <label><input type="checkbox" id="asteroid-chiron" value="chiron">Chiron</label>
+                        <label><input type="checkbox" id="asteroid-ceres" value="ceres">Ceres</label>
+                        <label><input type="checkbox" id="asteroid-pallas" value="pallas">Pallas</label>
+                        <label><input type="checkbox" id="asteroid-juno" value="juno">Juno</label>
+                        <label><input type="checkbox" id="asteroid-vesta" value="vesta">Vesta</label>
+                      </div>
+                    </details>
+                    </section>
+                    <section id="reading-options" hidden>
+                    <div class="pref-group">
+                      <span id="level-label">Astrology level</span>
+                      <div class="pref-slider" id="profile-memory-mode" role="group" aria-labelledby="level-label">
+                        <button type="button" data-level="beginner">Beginner</button>
+                        <button type="button" data-level="advanced">Advanced</button>
+                      </div>
+                    </div>
+                    </section>
+                  </fieldset>
+                  <div id="preference-status" role="status"></div>
+                  <section id="appearance-options" hidden>
+                    <button type="button" class="dropdown-action-btn" id="try-observatory">Try Observatory</button>
+                  </section>
+                </div>
               </div>
             </div>
           </div>
@@ -266,125 +290,6 @@
           </div>
         </div>
         <!-- Profile preferences modal: chart configuration and reading preferences -->
-        <div id="profile-preferences-modal" class="modal hidden">
-          <div class="modal-content">
-            <h3>Profile preferences</h3>
-            <p style="color: var(--text-muted); font-size: 0.85em; margin: 0 0 14px 0">
-              Choose how this profile's chart is displayed and interpreted.
-            </p>
-            <div class="form-group">
-              <div class="asteroid-label-row">
-                <label>Asteroids (optional)</label>
-                <button
-                  type="button"
-                  id="asteroid-select-all"
-                  class="asteroid-select-all"
-                >
-                  Select all
-                </button>
-              </div>
-              <p class="asteroid-hint">
-                Add any you want on the wheel and in readings.
-              </p>
-              <div class="asteroid-options">
-                <div class="preference-checkbox">
-                  <input type="checkbox" id="asteroid-chiron" value="chiron" />
-                  <label for="asteroid-chiron">Chiron</label>
-                </div>
-                <div class="preference-checkbox">
-                  <input type="checkbox" id="asteroid-ceres" value="ceres" />
-                  <label for="asteroid-ceres">Ceres</label>
-                </div>
-                <div class="preference-checkbox">
-                  <input type="checkbox" id="asteroid-pallas" value="pallas" />
-                  <label for="asteroid-pallas">Pallas</label>
-                </div>
-                <div class="preference-checkbox">
-                  <input type="checkbox" id="asteroid-juno" value="juno" />
-                  <label for="asteroid-juno">Juno</label>
-                </div>
-                <div class="preference-checkbox">
-                  <input type="checkbox" id="asteroid-vesta" value="vesta" />
-                  <label for="asteroid-vesta">Vesta</label>
-                </div>
-              </div>
-            </div>
-            <div class="form-group">
-              <label>Chart system</label>
-              <p class="asteroid-hint">
-                  Traditional uses only the Sun,
-                Moon, and five visible planets, with classical rulerships.
-              </p>
-              <div class="chart-system-toggle" id="chart-system-toggle">
-                <button
-                  type="button"
-                  class="chart-system-btn is-active"
-                  data-system="modern"
-                  id="chart-system-modern"
-                >
-                  Modern
-                </button>
-                <button
-                  type="button"
-                  class="chart-system-btn"
-                  data-system="traditional"
-                  id="chart-system-traditional"
-                >
-                  Traditional
-                </button>
-                <p class="chart-system-hint" id="chart-system-hint">
-                  Sun through Pluto, plus any asteroids you enabled.
-                </p>
-              </div>
-            </div>
-            <div class="form-group">
-              <label for="profile-memory-mode">Astrology level</label>
-              <select id="profile-memory-mode" class="profile-memory-select">
-                <option value="beginner">
-                  Beginner – plain language, avoid jargon
-                </option>
-                <option value="advanced">
-                  Advanced – expert analysis, assumed knowledge
-                </option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Sensitivity (optional)</label>
-              <div class="preference-checkbox">
-                <input
-                  type="checkbox"
-                  id="pref-softer"
-                  value="softer language"
-                />
-                <label for="pref-softer">Softer language</label>
-              </div>
-              <div class="preference-checkbox">
-                <input
-                  type="checkbox"
-                  id="pref-strengths"
-                  value="focus on strengths"
-                />
-                <label for="pref-strengths">Focus on strengths</label>
-              </div>
-            </div>
-            <div class="modal-actions">
-              <button
-                type="button"
-                id="profile-preferences-cancel"
-                class="btn-secondary"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                id="profile-preferences-save"
-                class="btn-primary"
-              >
-                Save
-              </button>
-            </div>
-          </div>
-        </div>
         <div class="chat-messages" id="chat-messages">
           <div
             class="message chat-disclaimer unknown-time-disclaimer"
@@ -527,6 +432,19 @@
         margin-bottom: 0;
         scrollbar-width: auto;
         scrollbar-color: var(--scrollbar-thumb) var(--surface);
+      }
+      .reading-level-notice {
+        width: fit-content;
+        max-width: 92%;
+        margin: 14px auto;
+        padding: 7px 14px;
+        color: var(--text);
+        background: var(--surface-raised, var(--surface));
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        text-align: center;
+        font-size: 13px;
+        line-height: 1.5;
       }
       #chat-messages::-webkit-scrollbar {
         width: 12px;
@@ -1358,6 +1276,7 @@
         }
       }
       .chat-messages.chart-wheel-fade-in,
+      .house-switch-panel.chart-wheel-fade-in,
       .chart-wheel-container svg.chart-wheel-fade-in {
         transform-origin: center center;
         animation: chart-wheel-fade-in 2.6s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -1377,6 +1296,7 @@
         }
       }
       .chat-messages.chart-wheel-fade-out,
+      .house-switch-panel.chart-wheel-fade-out,
       .chart-wheel-container svg.chart-wheel-fade-out {
         transform-origin: center center;
         animation: chart-wheel-fade-out 1.7s cubic-bezier(0.4, 0, 1, 1) forwards;
@@ -1389,6 +1309,8 @@
       @media (prefers-reduced-motion: reduce) {
         .chat-messages.chart-wheel-fade-in,
         .chat-messages.chart-wheel-fade-out,
+        .house-switch-panel.chart-wheel-fade-in,
+        .house-switch-panel.chart-wheel-fade-out,
         .chart-wheel-container svg.chart-wheel-fade-in,
         .chart-wheel-container svg.chart-wheel-fade-out {
           animation: none;
@@ -2051,10 +1973,84 @@
         margin: 0 0 16px 0;
         color: var(--text);
       }
-      #profile-preferences-modal .modal-content {
-        max-height: calc(100dvh - 32px);
-        overflow-y: auto;
-        box-sizing: border-box;
+      #settings-dropdown {width:222px;max-width:calc(100vw - 42px);border-radius:12px}
+      #settings-dropdown > button[aria-controls] {display:flex;align-items:center;justify-content:space-between;border:0}
+      #settings-dropdown > button[aria-controls]::after, #settings-back::before {
+        content:"";width:6px;height:6px;border:solid currentColor;border-width:1px 1px 0 0;
+        transform:rotate(45deg);margin-right:3px;
+      }
+      #settings-dropdown > button[aria-expanded=true] {color:var(--accent)}
+      #settings-submenu {
+        position:absolute;right:calc(100% + 7px);top:var(--submenu-top,0px);
+        width:min(306px,calc(100vw - 44px));padding:6px 0 8px;
+        max-height:calc(100dvh - 94px - var(--submenu-top,0px));overflow:auto;
+        overscroll-behavior:contain;scrollbar-width:thin;background:var(--surface-raised);
+        border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 32px #0004;
+        transform-origin:top right;text-align:left;
+      }
+      #settings-back {
+        display:flex;align-items:center;gap:8px;padding:10px 17px;width:100%;
+        border:0;border-bottom:1px solid var(--border);background:none;color:var(--text);
+        font:600 15px "Segoe UI",sans-serif;cursor:pointer;
+      }
+      #settings-back::before {transform:rotate(-135deg)}
+      #settings-submenu .dropdown-action-btn {border:0}
+      #settings-submenu :is(#settings-back,summary,#try-observatory):hover {background:color-mix(in srgb,var(--text) 9%,transparent)}
+      #settings-dropdown [hidden] {display:none}
+      @media(max-width:899px) {
+        #settings-dropdown > button[aria-controls="appearance-options"] {display:none}
+      }
+      @media(max-width:600px), (max-height:450px) {
+        #settings-dropdown {max-height:calc(100dvh - 90px);overflow:auto}
+        #settings-dropdown:has(#settings-submenu:not([hidden])) {width:min(306px,calc(100vw - 44px));padding:0}
+        #settings-dropdown:has(#settings-submenu:not([hidden])) > button {display:none}
+        #settings-submenu {position:static;width:100%;border:0;max-height:calc(100dvh - 96px)}
+      }
+      @media(prefers-reduced-motion:no-preference) {
+        #settings-submenu {animation:submenu-in 240ms cubic-bezier(.22,1,.36,1)}
+      }
+      @keyframes submenu-in {from {opacity:0;transform:scale(.94) translateX(8px)}}
+      #quick-preferences { padding: 0; border: none; margin: 0; min-width: 0; }
+      #quick-preferences .dropdown-action-btn {
+        padding: 10px 17px;
+        font: 400 14px/1.35 "Segoe UI",sans-serif;
+        border: 0;
+      }
+      .pref-group { margin: 10px 16px 14px; }
+      .pref-group > span { display:block; margin: 0 0 6px 2px; font-size: 13px; font-weight: 600; color:var(--text); }
+      .pref-slider {
+        display:flex; position:relative; padding:3px; border:1px solid var(--border);
+        border-radius:24px; background:var(--bg); isolation:isolate;
+      }
+      .pref-slider::before {
+        content:""; position:absolute; inset:3px auto 3px 3px; width:calc((100% - 6px)/2);
+        border-radius:20px; background:#c4cbd5; pointer-events:none;
+      }
+      .pref-slider.second::before { transform: translateX(100%); }
+      .pref-slider button {
+        position:relative; flex:1 1 0; border:0; background:none; color:var(--text);
+        padding:7px 0; border-radius:20px; font:500 13px/1.3 "Segoe UI",sans-serif; cursor:pointer;
+      }
+      .pref-slider button[aria-pressed=true] {color:#091127; font-weight:600}
+      .pref-slider.unavailable::before { display:none; }
+      #quick-preferences :disabled:not(fieldset) {opacity:.5;cursor:default}
+      #quick-preferences summary {display:flex; align-items:center; cursor:pointer; list-style:none; color:var(--text)}
+      #quick-preferences summary::-webkit-details-marker { display:none }
+      #quick-preferences summary::after {content:"";width:6px;height:6px;border:solid currentColor;border-width:1px 1px 0 0;transform:rotate(45deg);margin:0 4px 0 12px}
+      #quick-preferences details[open] summary::after {transform:rotate(135deg)}
+      #quick-preferences small, #preference-status {color:var(--text-secondary);font:400 12px/1.5 "Segoe UI",sans-serif}
+      #quick-preferences summary small { margin-left:auto }
+      .pref-options {margin:0 12px 8px; padding:6px 10px; background:var(--bg); border-radius:12px}
+      .pref-options label {display:flex;align-items:center;gap:8px;min-height:33px;cursor:pointer;font:400 13px "Segoe UI",sans-serif;color:var(--text)}
+      .pref-options input {order:1; margin-left:auto; width:16px;height:16px;accent-color:#b9c8df;cursor:pointer}
+      .pref-options svg {height:18px;width:18px}
+      #asteroid-select-all {display:block; margin-left:auto; background:none;cursor:pointer;border:0;color:var(--text);font-size:12px;padding:5px}
+      #asteroid-select-all:disabled {display:none}
+      #preference-status:not(:empty) {padding:5px 16px 10px}
+      @media (prefers-reduced-motion:no-preference) {
+        .pref-slider::before {transition:transform 450ms cubic-bezier(.22,1,.36,1)}
+        .pref-slider button {transition:color 240ms ease}
+        #quick-preferences summary::after {transition:transform 220ms ease}
       }
       .modal-content .form-group {
         margin-bottom: 14px;
@@ -2097,19 +2093,6 @@
       }
       .btn-primary:hover {
         background: var(--accent-hover);
-      }
-      .raw-data-display {
-        background: var(--input-bg);
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        padding: 16px;
-        margin: 10px;
-        max-height: 500px;
-        overflow-y: auto;
-        font-family: "Courier New", monospace;
-        font-size: 12px;
-        white-space: pre-wrap;
-        word-wrap: break-word;
       }
       .spinner-container {
         display: flex;
@@ -2359,9 +2342,6 @@
       const clearDropdownBtn = document.getElementById(
         "clear-chat-dropdown-btn",
       );
-      const viewRawDataSettingsBtn = document.getElementById(
-        "view-raw-data-settings-btn",
-      );
 
       // ---------- Profile storage (switch between charts) ----------
       const PROFILE_STORAGE_KEY = "chartProfiles";
@@ -2370,7 +2350,19 @@
       function getChartProfiles() {
         try {
           const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
-          return raw ? JSON.parse(raw) : [];
+          const profiles = raw ? JSON.parse(raw) : [];
+          // Discard the retired preference without touching saved conversations.
+          let migrated = false;
+          for (const profile of profiles) {
+            if (profile?.memory && Object.hasOwn(profile.memory, "sensitivityFlags")) {
+              delete profile.memory.sensitivityFlags;
+              migrated = true;
+            }
+          }
+          if (migrated) {
+            try { setChartProfiles(profiles); } catch { /* Still use cleaned profiles in memory. */ }
+          }
+          return profiles;
         } catch (e) {
           return [];
         }
@@ -2538,7 +2530,6 @@
           preferredMode: "beginner",
           lifeThemesDiscussed: [],
           userGoals: [],
-          sensitivityFlags: [],
           priorTopicsSummary: "",
         };
       }
@@ -2580,17 +2571,6 @@
           mem.userGoals = [
             ...new Set([...(mem.userGoals || []), ...update.userGoals]),
           ].slice(-15);
-        }
-        if (
-          Array.isArray(update.sensitivityFlags) &&
-          update.sensitivityFlags.length > 0
-        ) {
-          mem.sensitivityFlags = [
-            ...new Set([
-              ...(mem.sensitivityFlags || []),
-              ...update.sensitivityFlags,
-            ]),
-          ].slice(-10);
         }
         if (
           update.priorTopicsSummary &&
@@ -2635,7 +2615,6 @@
             preferredMode: "beginner",
             lifeThemesDiscussed: [],
             userGoals: [],
-            sensitivityFlags: [],
             priorTopicsSummary: "",
           },
         };
@@ -2742,6 +2721,7 @@
       }
       function closeHeaderDropdown(dd) {
         if (!dd) return;
+        if (dd.id === "settings-dropdown" && dd.classList.contains("is-open")) closeSubmenu();
         dd.classList.remove("is-open", "tracking-option");
         const btn = headerDropdownButton(dd);
         if (btn) btn.setAttribute("aria-expanded", "false");
@@ -2750,6 +2730,7 @@
         if (!dd) return;
         const btn = headerDropdownButton(dd);
         if (btn && dd.id === "settings-dropdown") {
+          dd.scrollTop = 0;
           // Both offsets use the same switcher and ignore any in-progress scale.
           dd.style.setProperty("--gear-x", (btn.offsetLeft + btn.offsetWidth / 2 - dd.offsetLeft) + "px");
           dd.style.setProperty("--gear-y", (btn.offsetTop + btn.offsetHeight / 2 - dd.offsetTop) + "px");
@@ -2828,6 +2809,37 @@
         }
       }
 
+      const pendingReadings = new Map();
+      function levelNotice(mode) {
+        return mode === "advanced"
+          ? "Switched to Advanced mode. I’ll use technical astrology terms."
+          : "Switched to Beginner mode. I’ll explain things in plain language.";
+      }
+      function chartNotice(previous, next, before, after) {
+        const names = keys => keys.map(key => key[0].toUpperCase() + key.slice(1)).join(", ");
+        if (next === "traditional") {
+          return previous === next ? "Asteroid preferences saved for Modern mode." :
+            "Switched to Traditional. I’ll use the Sun, Moon, Mercury, Venus, Mars, Jupiter and Saturn. Outer planets and asteroids are off.";
+        }
+        if (previous !== next) {
+          return "Switched to Modern. I’ll include Uranus, Neptune and Pluto." +
+            (after.length ? " Active asteroids: " + names(after) + "." : " Asteroids are off.");
+        }
+        const added = after.filter(k => !before.includes(k));
+        const removed = before.filter(k => !after.includes(k));
+        return [added.length && "Added " + names(added) + " to your reading.",
+          removed.length && "Removed " + names(removed) + " from your reading."].filter(Boolean).join(" ");
+      }
+      function showReadingNotice(container, text, live = false) {
+        const notice = document.createElement("div");
+        notice.className = "reading-level-notice";
+        if (live) notice.setAttribute("role", "status");
+        // Older saved house-switch notices included a suggested question.
+        notice.textContent = text.replace(/ Ask “What changed between Placidus and Equal houses\?”$/, "");
+        container.appendChild(notice);
+        if (live) ensureElementVisible(notice, { smooth: true, duration: 350 });
+      }
+
       function renderConversation(profile, options) {
         conversationRenderEpoch += 1;
         const container = document.getElementById("chat-messages");
@@ -2864,6 +2876,7 @@
           div.className = `message ${msg.role === "user" ? "user-message" : "bot-message"}`;
           div.textContent = msg.content || "";
           container.appendChild(div);
+          if (msg.settingsAfter || msg.levelAfter) showReadingNotice(container, msg.settingsAfter || levelNotice(msg.levelAfter));
         });
         const pending = getProfilePendingFollowUps(profile);
         if (pending.length) {
@@ -3136,11 +3149,42 @@
         );
       }
 
+      async function localChartUrl(origin, path) {
+        // Older local tabs may still point to a pre-Equal development server.
+        // Check the public health endpoint before sending any chart data elsewhere.
+        async function buildAt(base) {
+          try {
+            const res = await fetch(base + "/api/test", {
+              cache: "no-store", signal: AbortSignal.timeout(2500),
+            });
+            const status = await res.json();
+            if (res.ok && status.message === "Backend server is running") return status.build;
+          } catch { /* Try the other local server below. */ }
+          return null;
+        }
+        const current = await buildAt(origin);
+        if (current && !["conversation-focus-2026-12-06", "chat-deadlines-v1", "reading-settings-v1"].includes(current)) {
+          return origin + path;
+        }
+        const updated = "http://127.0.0.1:3010";
+        if (origin !== updated && await buildAt(updated) === "equal-houses-v1") return updated + path;
+        if (origin !== location.origin && await buildAt(location.origin) === "equal-houses-v1") {
+          return location.origin + path;
+        }
+        throw new Error("The local AstroGuide server with Equal houses is unavailable. Your saved chart has not changed.");
+      }
+
       function apiUrl(path) {
         const p = path.charAt(0) === "/" ? path : "/" + path;
         // Local testing can keep this page's origin (and saved profiles)
         // while using a separately verified backend process.
         const backendPort = new URLSearchParams(location.search).get("backendPort");
+        if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
+            location.protocol === "http:" && ["3006", "3007", "3008", "3009", "3010"].includes(location.port) &&
+            (!backendPort || ["3006", "3007", "3008", "3009", "3010"].includes(backendPort))) {
+          const base = backendPort ? "http://" + location.hostname + ":" + backendPort : location.origin;
+          return localChartUrl(base, p);
+        }
         if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
             /^\d{4,5}$/.test(backendPort || "") && Number(backendPort) >= 1024 && Number(backendPort) <= 65535) {
           return location.protocol + "//" + location.hostname + ":" + backendPort + p;
@@ -3186,6 +3230,9 @@
       }
 
       /** Fetches birth chart for a profile (birthDate, birthTime, birthPlace). Returns { chartData, resolvedLocation } or throws. */
+      function houseSystemOf(profile) {
+        return (profile?.houseSystem || profile?.birthChartData?.houseSystem) === "equal" ? "equal" : "placidus";
+      }
       async function fetchBirthChartForProfile(profile) {
         const timeUnknown = profileHasUnknownBirthTime(profile);
         if (
@@ -3198,9 +3245,11 @@
         }
         const [year, month, day] = profile.birthDate.split("-").map(Number);
         const [hours, minutes] = clockTimeOrNoon(profile.birthTime);
-        const coordinates = profile.birthLocation?.originalQuery === profile.birthPlace
+        const stored = profile.birthChartData?.birthData?.location;
+        const coordinates = Number.isFinite(stored?.latitude) && Number.isFinite(stored?.longitude)
+          ? stored : profile.birthLocation?.originalQuery === profile.birthPlace
           ? profile.birthLocation : await getCoordinates(profile.birthPlace);
-        const timezone = await calculateTimezone(
+        const timezone = Number.isFinite(stored?.timezone) ? stored.timezone : await calculateTimezone(
           coordinates.latitude,
           coordinates.longitude,
           year,
@@ -3218,9 +3267,11 @@
           longitude: coordinates.longitude,
           timezone,
           asteroids: selectedAsteroidsFromProfile(profile),
+          houseSystem: houseSystemOf(profile),
           unknownBirthTime: timeUnknown,
         };
-        const response = await fetch(apiUrl("/api/birth-chart"), {
+        const response = await fetch(await apiUrl("/api/birth-chart"), {
+          signal: AbortSignal.timeout(45000),
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(requestData),
@@ -3233,6 +3284,9 @@
           );
         }
         const chartData = await response.json();
+        if (!timeUnknown && (chartData.houseSystem || "placidus") !== houseSystemOf(profile)) {
+          throw new Error("The connected backend did not apply the requested house system.");
+        }
         return { chartData, resolvedLocation: coordinates.displayName };
       }
 
@@ -3539,25 +3593,13 @@
       }
       function formChartSystem() {
         const tradBtn = document.getElementById("chart-system-traditional");
-        return tradBtn && tradBtn.classList.contains("is-active")
+        return tradBtn && tradBtn.getAttribute("aria-pressed") === "true"
           ? "traditional"
           : "modern";
       }
       function setFormChartSystem(system) {
         const next = system === "traditional" ? "traditional" : "modern";
-        const modernBtn = document.getElementById("chart-system-modern");
-        const tradBtn = document.getElementById("chart-system-traditional");
-        if (modernBtn) modernBtn.classList.toggle("is-active", next === "modern");
-        if (tradBtn) {
-          tradBtn.classList.toggle("is-active", next === "traditional");
-        }
-        const hint = document.getElementById("chart-system-hint");
-        if (hint) {
-          hint.textContent =
-            next === "traditional"
-              ? "Sun, Moon, and the five visible planets, with classical rulerships only."
-              : "Sun through Pluto, plus any asteroids you enabled.";
-        }
+        setPreferenceSlider(document.getElementById("chart-system-toggle"), Number(next === "traditional"));
         const traditional = next === "traditional";
         ASTEROID_KEYS.forEach(function (key) {
           const el = document.getElementById("asteroid-" + key);
@@ -3567,8 +3609,6 @@
         if (selAll) selAll.disabled = traditional;
       }
       function syncChartSystemUI() {
-        const modal = document.getElementById("profile-preferences-modal");
-        if (modal && !modal.classList.contains("hidden")) return;
         setFormChartSystem(profileChartSystem());
       }
       function applyActiveChartDisplayChange(
@@ -3962,7 +4002,8 @@
         if (fine) {
           const cusps = Object.fromEntries(houses.filter(h => h?.number != null).map(h => [h.number, h]));
           container.innerHTML = html + "</section>" +
-            finePositions.referenceCards(angles, cusps, timeUnknown) + "</div>";
+            finePositions.referenceCards(angles, cusps, timeUnknown, birthChart.houseSystem) + "</div>";
+          finePositions.enableChat(container.querySelector(".placement-grid"), planets, cusps, angles, timeUnknown, queryChartElement);
           return;
         }
         if (timeUnknown) {
@@ -3981,7 +4022,7 @@
           '<p class="chart-ref-label chart-ref-label-follow">ANGLES & HOUSES</p><table class="chart-table"><tbody>';
         function cuspLabel(num) {
           if (num === 1) return "AC";
-          if (num === 10) return "MC";
+          if (num === 10 && birthChart.houseSystem !== "equal") return "MC";
           return String(num);
         }
         function cuspCellContent(num) {
@@ -4001,6 +4042,9 @@
           html += '<td class="col-planet">' + cuspCellContent(n) + "</td>";
         });
         html += "</tr>";
+        if (birthChart.houseSystem === "equal" && angles.midheaven) {
+          html += '<tr><td colspan="3">MC: ' + formatLongitude(angles.midheaven.degree, angles.midheaven.sign, false) + '</td></tr>';
+        }
         html += "</tbody></table>";
         container.innerHTML = html;
       }
@@ -4015,7 +4059,7 @@
        */
       const CHART_WHEEL_PROFILE_DESKTOP = {
         width(rawW) {
-          return Math.min(700, Math.max(260, Math.floor(rawW) - 24));
+          return Math.min(700, Math.max(260, Math.floor(rawW)));
         },
         radiusInset: 20,
         svgPad: 24,
@@ -4031,7 +4075,7 @@
         zodiacGlyph: 28,
         zodiacGlyphHover: 32,
         zodiacHit: 20,
-        planetGlyph: 24,
+        planetGlyph: 26.4,
         planetGlyphHi: 28,
         planetHit: 22,
         houseNum: 11,
@@ -4159,7 +4203,7 @@
         }
         syncChartSystemUI();
       }
-      // Preload chart for active profile so View raw data works without sending a message
+      // Preload chart for active profile before the first message
       ensureChartLoadedForActiveProfile();
 
       // Message queue for bot messages
@@ -4177,16 +4221,46 @@
         if (isTyping || botMessageQueue.length === 0) return;
         isTyping = true;
         const item = botMessageQueue.shift();
-        if (typeof item.guard === "function" && !item.guard()) {
+        try {
+          if (!item.guard || item.guard()) {
+            await addMessage(item.message, false, true, item.guard);
+          }
+        } catch (error) {
+          console.error("Chat rendering failed", error);
+        } finally {
           isTyping = false;
           item.resolve();
           setTimeout(processBotQueue, 0);
-          return;
         }
-        await addMessage(item.message, false, true, item.guard);
-        isTyping = false;
-        item.resolve();
-        setTimeout(processBotQueue, 0);
+      }
+
+      async function requestReading(options, timeoutMs = 65000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const response = await fetch(await apiUrl("/api/chat"), { ...options, signal: controller.signal });
+          const data = await response.json().catch(error => {
+            if (response.status === 405) return {};
+            throw error;
+          });
+          if (!data || (response.ok && (typeof data.response !== "string" || !data.response.trim()))) {
+            throw new Error("Empty chat response");
+          }
+          return { response, data };
+        } catch (error) {
+          if (location.protocol === "file:" || isWrongDevOrigin()) throw error;
+          return {
+            response: { ok: false },
+            data: {
+              code: "reading_temporarily_unavailable", retryable: true,
+              error: controller.signal.aborted
+                ? "The reading took too long. Your chart and conversation are saved. Please try again."
+                : "I couldn’t receive a complete reading. Check your connection and try again.",
+            },
+          };
+        } finally {
+          clearTimeout(timer);
+        }
       }
 
       /** Duration matches `.bot-message p.word-reveal` animation (+ small buffer for queue). */
@@ -4613,7 +4687,7 @@
           let requestChartKey = "";
           let spinOwner = 0;
           function showSpin() {
-            if (getActiveProfileId() !== requestProfileId) return;
+            if (!requestStillOnScreen()) return;
             if (!spinOwner) {
               spinOwner = ++spinnerSerial;
               spinnerOwner = spinOwner;
@@ -4836,26 +4910,30 @@
               }
               return false;
             }
-            if (isRepeatPrompt(message, conversationHistory)) {
-              await say(
-                "Give me a second—I'm going to think about this from a deeper angle and pull more specific sources.",
-              );
-              // say() hides the spinner while it renders; re-show spinner so the user sees ongoing work during the API call
-              showSpin();
-            }
-
-            // Add the user's message to the conversation history
-            conversationHistory.push({
-              role: "user",
-              content: message,
-              ...(fromChip ? { viaChip: true } : {}),
-            });
-
+            const pending = { message, generation: requestGeneration };
+            pendingReadings.set(requestProfileId, pending);
             try {
+              if (isRepeatPrompt(message, conversationHistory)) {
+                await say(
+                  "Give me a second—I'm going to think about this from a deeper angle and pull more specific sources.",
+                );
+                if (currentProfileWriteGeneration(requestProfileId) !== requestGeneration) return;
+                // say() hides the spinner while it renders; re-show spinner so the user sees ongoing work during the API call
+                showSpin();
+              }
+
+              // Add the user's message to the conversation history
+              conversationHistory.push({
+                role: "user",
+                content: message,
+                ...(fromChip ? { viaChip: true } : {}),
+              });
+
               const profileForRequest =
                 profileById(requestProfileId) || seededProfile;
               const sentChart = Object.assign({}, birthChartData, {
                 chartSystem: profileChartSystem(profileForRequest),
+                selectedAsteroids: selectedAsteroidsFromProfile(profileForRequest),
               });
               requestChartKey = chartKeyFromChart(sentChart);
               // Send the question along with the birth chart data and conversation history to the backend
@@ -4864,7 +4942,7 @@
                 birthChart: sentChart,
                 conversationHistory,
               });
-              const response = await fetch(apiUrl("/api/chat"), {
+              const { response, data } = await requestReading({
                 method: "POST",
                 headers: {
                   "Content-Type": "application/json",
@@ -4873,7 +4951,7 @@
                   message: message,
                   birthChart: sentChart,
                   chartSystem: profileChartSystem(profileForRequest),
-                  conversationHistory: conversationHistory,
+                  conversationHistory: conversationHistory.map(({ levelAfter, settingsAfter, ...turn }) => turn),
                   routingState:
                     (profileForRequest && profileForRequest.routingState) ||
                     null,
@@ -4890,7 +4968,6 @@
                 }),
               });
 
-              const data = await response.json().catch(() => ({}));
               if (factualSpinnerTimer) {
                 clearTimeout(factualSpinnerTimer);
                 factualSpinnerTimer = null;
@@ -5004,6 +5081,7 @@
                 content: data.response,
               });
 
+              if (pendingReadings.get(requestProfileId) === pending) pendingReadings.delete(requestProfileId);
               // Keep only the last 10 messages to maintain context without overwhelming
               if (conversationHistory.length > 10) {
                 conversationHistory = conversationHistory.slice(-10);
@@ -5099,7 +5177,7 @@
                 clearTimeout(factualSpinnerTimer);
                 factualSpinnerTimer = null;
               }
-              console.log("[SPINNER] Hiding spinner after chat follow-up");
+              if (pendingReadings.get(requestProfileId) === pending) pendingReadings.delete(requestProfileId);
               hideSpin();
             }
           } else {
@@ -6028,8 +6106,11 @@
         // Profile rows are rebuilt whenever the saved profiles change.
         function trackOption(event) {
           const row = event.target.closest(".dropdown-action-btn, .profile-item-row, .add-profile-btn");
-          if (row) highlight(row);
+          if (row && !row.closest("#settings-submenu")) highlight(row);
+          else clear();
         }
+        menu.addEventListener("scroll", clear);
+        menu.addEventListener("toggle", clear, true);
         menu.addEventListener("pointerover", trackOption);
         menu.addEventListener("focusin", trackOption);
         menu.addEventListener("pointerleave", clear);
@@ -6037,6 +6118,91 @@
           if (!menu.contains(event.relatedTarget) && !menu.matches(":hover")) clear();
         });
       }
+
+      const houseToggle = document.getElementById("house-system-toggle");
+      let changingHouses = false;
+      function visibleChartPanel() {
+        const view = document.body.classList.contains("observatory")
+          ? document.querySelector(".chart-sidebar")?.dataset.view : "wheel";
+        return document.getElementById(view === "placements" ? "chart-table-details" :
+          view === "aspects" ? "obs-aspects" : "chart-wheel-container");
+      }
+      async function fadeHousePanel(panel, direction) {
+        if (!panel?.getAnimations || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const name = "chart-wheel-fade-" + direction;
+        panel.classList.add("house-switch-panel", name);
+        const animation = panel.getAnimations().find(a => a.animationName === name);
+        if (animation) await animation.finished.catch(() => {});
+      }
+      function clearHouseFade(panel) {
+        panel?.classList.remove("house-switch-panel", "chart-wheel-fade-out", "chart-wheel-fade-in");
+      }
+      houseToggle.addEventListener("click", async event => {
+        const button = event.target.closest("[data-house]");
+        if (!button || savingPreferences || button.getAttribute("aria-pressed") === "true") return;
+        const profile = getActiveProfile();
+        if (!profile || changingHouses || profileHasUnknownBirthTime(profile)) return;
+        const id = profile.id;
+        const generation = currentProfileWriteGeneration(id);
+        const houseSystem = button.dataset.house;
+        changingHouses = true;
+        let fadingPanel;
+        setPreferenceSlider(houseToggle, Number(houseSystem === "equal"));
+        quickPreferences.disabled = true;
+        preferenceStatus.textContent = "Updating houses…";
+        try {
+          const { chartData } = await fetchBirthChartForProfile({ ...profile, houseSystem });
+          if (getActiveProfileId() === id) {
+            fadingPanel = visibleChartPanel();
+            await fadeHousePanel(fadingPanel, "out");
+          }
+          const profiles = getChartProfiles();
+          const target = profiles.find(p => p.id === id);
+          if (!target || currentProfileWriteGeneration(id) !== generation ||
+              chartKeyForProfile(target) !== chartKeyForProfile(profile)) {
+            throw new Error("The profile changed. Please try again.");
+          }
+          const before = profile.birthChartData?.planets || {};
+          const moved = Object.entries(chartData.planets).filter(([key, point]) =>
+            before[key]?.house && before[key].house !== point.house &&
+            (profileChartSystem(profile) !== "traditional" || TRADITIONAL_PLANET_KEYS.includes(key)));
+          const example = moved.length
+            ? " Your " + chartLabel(moved[0][0]) + " moved from house " + before[moved[0][0]].house +
+              " to house " + moved[0][1].house + "."
+            : "";
+          const notice = (houseSystem === "equal"
+            ? "Switched to Equal houses. Each house spans 30° from your Ascendant."
+            : "Switched to Placidus. Your Midheaven marks the 10th house cusp.") + example;
+          Object.assign(target, { houseSystem, birthChartData: chartData, routingState: null,
+            chartSummary: null, pendingFollowUps: [] });
+          const last = target.conversationHistory?.at(-1);
+          if (last?.role === "assistant") last.settingsAfter = notice;
+          setChartProfiles(profiles);
+          invalidateProfileWrites(id);
+          if (getActiveProfileId() !== id) return;
+          cancelPendingChipReveal();
+          cancelOutgoingChatMotion();
+          hideSpinner();
+          const pending = pendingReadings.get(id);
+          if (pending?.generation === generation && !messageInput.value.trim()) {
+            messageInput.value = pending.message;
+            resizeMessageInput();
+          }
+          chatMessages.querySelectorAll(".follow-up-suggestions").forEach(el => el.remove());
+          clearHouseFade(fadingPanel);
+          fadingPanel = visibleChartPanel();
+          renderChartWheel(chartData);
+          showReadingNotice(chatMessages, notice, true);
+          await fadeHousePanel(fadingPanel, "in");
+        } catch (err) {
+          alert("Could not switch houses. " + err.message);
+        } finally {
+          clearHouseFade(fadingPanel);
+          changingHouses = false;
+          preferenceStatus.textContent = "";
+          syncPreferences();
+        }
+      });
 
       // Settings dropdown toggle
       document
@@ -6066,26 +6232,6 @@
           openAddProfileModalForAdd();
         });
 
-      document
-        .getElementById("asteroid-select-all")
-        .addEventListener("click", () => {
-          const allOn =
-            selectedAsteroidsFromForm().length === ASTEROID_KEYS.length;
-          setAsteroidCheckboxes(allOn ? [] : ASTEROID_KEYS.slice());
-        });
-      ASTEROID_KEYS.forEach((key) => {
-        const el = document.getElementById("asteroid-" + key);
-        if (el) el.addEventListener("change", syncAsteroidSelectAllButton);
-      });
-      const chartSystemToggle = document.getElementById("chart-system-toggle");
-      if (chartSystemToggle) {
-        chartSystemToggle.addEventListener("click", function (e) {
-          const btn = e.target.closest("[data-system]");
-          if (!btn) return;
-          setFormChartSystem(btn.getAttribute("data-system"));
-        });
-      }
-
       // Add profile cancel and overlay → hide modal, reset edit mode
       document
         .getElementById("add-profile-cancel")
@@ -6110,70 +6256,109 @@
           }
         });
 
-      let preferencesProfileId = null;
       let savingPreferences = false;
-      // Profile preferences bind all controls to the profile opened here.
-      document
-        .getElementById("settings-profile-preferences-btn")
-        .addEventListener("click", () => {
-          closeHeaderDropdown(document.getElementById("settings-dropdown"));
-          const profile = getActiveProfile();
-          if (!profile || savingPreferences) return;
-          preferencesProfileId = profile.id;
-          setAsteroidCheckboxes(selectedAsteroidsFromProfile(profile));
-          setFormChartSystem(profileChartSystem(profile));
-          const mem = getActiveProfileMemory();
-          document.getElementById("profile-memory-mode").value =
-            mem.preferredMode || "beginner";
-          const flags = mem.sensitivityFlags || [];
-          document.getElementById("pref-softer").checked = flags.some((f) =>
-            /softer/i.test(f),
-          );
-          document.getElementById("pref-strengths").checked = flags.some((f) =>
-            /strength/i.test(f),
-          );
-          document
-            .getElementById("profile-preferences-modal")
-            .classList.remove("hidden");
+      const quickPreferences = document.getElementById("quick-preferences");
+      const preferenceStatus = document.getElementById("preference-status");
+      const levelSlider = document.getElementById("profile-memory-mode");
+      const settingsMenu = document.getElementById("settings-dropdown");
+      const submenu = document.getElementById("settings-submenu");
+      const backToSettings = document.getElementById("settings-back");
+      const categories = [...settingsMenu.querySelectorAll("button[aria-controls]")];
+      function closeSubmenu(restoreFocus = false) {
+        const selected = settingsMenu.querySelector("button[aria-expanded=true]");
+        if (selected) selected.setAttribute("aria-expanded", "false");
+        submenu.hidden = true;
+        if (restoreFocus) selected?.focus();
+      }
+      categories.forEach(button => {
+        button.addEventListener("click", () => {
+          const wasOpen = button.getAttribute("aria-expanded") === "true";
+          closeSubmenu();
+          if (wasOpen) return;
+          syncPreferences();
+          const panel = button.getAttribute("aria-controls");
+          for (const category of categories) {
+            const id = category.getAttribute("aria-controls");
+            document.getElementById(id).hidden = id !== panel;
+          }
+          quickPreferences.hidden = panel === "appearance-options";
+          button.setAttribute("aria-expanded", "true");
+          backToSettings.textContent = button.textContent;
+          submenu.style.setProperty("--submenu-top", Math.max(0,button.offsetTop - 8) + "px");
+          submenu.hidden = false;
+          submenu.scrollTop = 0;
+          backToSettings.focus({preventScroll:true});
         });
-      document
-        .getElementById("profile-preferences-cancel")
-        .addEventListener("click", () => {
-          if (savingPreferences) return;
-          document
-            .getElementById("profile-preferences-modal")
-            .classList.add("hidden");
+      });
+      backToSettings.onclick = () => closeSubmenu(true);
+      settingsMenu.addEventListener("keydown", event => {
+        if (event.key !== "Escape") return;
+        event.stopPropagation();
+        if (!submenu.hidden) closeSubmenu(true);
+        else {
+          closeHeaderDropdown(settingsMenu);
+          document.getElementById("settings-dropdown-btn").focus();
+        }
+      });
+      function setPreferenceSlider(group, index) {
+        group.classList.toggle("second", index === 1);
+        group.classList.toggle("unavailable", index < 0);
+        [...group.children].forEach((button, i) => {
+          button.setAttribute("aria-pressed", String(i === index));
         });
-      document
-        .getElementById("profile-preferences-modal")
-        .addEventListener("click", (e) => {
-          if (!savingPreferences && e.target.id === "profile-preferences-modal")
-            e.target.classList.add("hidden");
-        });
-      document
-        .getElementById("profile-preferences-save")
-        .addEventListener("click", async () => {
-          if (savingPreferences) return;
-          const id = preferencesProfileId;
+      }
+      function syncPreferences() {
+        const profile = getActiveProfile();
+        quickPreferences.disabled = !profile || savingPreferences || changingHouses;
+        if (savingPreferences || changingHouses) return;
+        const mem = profile?.memory || {};
+        const selected = selectedAsteroidsFromProfile(profile);
+        const traditional = profileChartSystem(profile) === "traditional";
+        setAsteroidCheckboxes(selected);
+        setFormChartSystem(profileChartSystem(profile));
+        document.getElementById("asteroid-count").textContent = traditional ? "Off" : selected.length + " active";
+        document.getElementById("asteroid-off").hidden = !traditional;
+        setPreferenceSlider(levelSlider, mem.preferredMode === "advanced" ? 1 : 0);
+        const unavailable = !profile || profileHasUnknownBirthTime(profile);
+        document.getElementById("house-time-note").hidden = !unavailable;
+        for (const button of houseToggle.children) button.disabled = unavailable;
+        setPreferenceSlider(houseToggle, unavailable ? -1 : Number(houseSystemOf(profile) === "equal"));
+      }
+      for (const key of ASTEROID_KEYS) {
+        document.getElementById("asteroid-" + key).insertAdjacentHTML("afterend", finePositions.icon(key));
+      }
+      quickPreferences.addEventListener("change", event => {
+        if (event.target.matches('input[type="checkbox"]')) savePreferences();
+      });
+      quickPreferences.addEventListener("click", event => {
+        const btn = event.target.closest("button");
+        if (!btn || btn.disabled || btn.getAttribute("aria-pressed") === "true") return;
+        if (btn.dataset.system) setFormChartSystem(btn.dataset.system);
+        else if (btn.dataset.level) setPreferenceSlider(levelSlider, Number(btn.dataset.level === "advanced"));
+        else if (btn.id === "asteroid-select-all") {
+          setAsteroidCheckboxes(selectedAsteroidsFromForm().length === ASTEROID_KEYS.length ? [] : ASTEROID_KEYS);
+        } else return;
+        savePreferences();
+      });
+
+      async function savePreferences() {
+          if (savingPreferences || changingHouses) return;
+          const id = getActiveProfileId();
           const original = profileById(id);
           if (!original) return;
           const selectedAsteroids = selectedAsteroidsFromForm();
           const nextSystem = formChartSystem();
           const previousSystem = profileChartSystem(original);
+          const previousAsteroids = selectedAsteroidsFromProfile(original);
           const asteroidChange = JSON.stringify(selectedAsteroids.slice().sort()) !==
-            JSON.stringify(selectedAsteroidsFromProfile(original).slice().sort());
+            JSON.stringify(previousAsteroids.slice().sort());
           const chartChange = asteroidChange || nextSystem !== previousSystem;
           const generation = currentProfileWriteGeneration(id);
-          const mode = document.getElementById("profile-memory-mode").value;
-          const sensitivityFlags = [];
-          if (document.getElementById("pref-softer").checked)
-            sensitivityFlags.push("softer language");
-          if (document.getElementById("pref-strengths").checked)
-            sensitivityFlags.push("focus on strengths");
-          const saveButton = document.getElementById("profile-preferences-save");
+          const mode = levelSlider.classList.contains("second") ? "advanced" : "beginner";
+          const modeChanged = mode !== (original.memory?.preferredMode || "beginner");
           savingPreferences = true;
-          saveButton.disabled = true;
-          saveButton.textContent = "Saving…";
+          quickPreferences.disabled = true;
+          preferenceStatus.textContent = asteroidChange ? "Updating chart…" : "";
           try {
             const nextChart = asteroidChange
               ? (await fetchBirthChartForProfile({ ...original, selectedAsteroids })).chartData
@@ -6184,22 +6369,45 @@
                 chartKeyForProfile(profiles[idx]) !== chartKeyForProfile(original)) {
               throw new Error("This profile changed while saving. Reopen preferences and try again.");
             }
-            const applied = chartChange
-              ? applyProfileIdentitySave(profiles[idx], original.birthChartData, nextChart, nextSystem)
-              : { profile: profiles[idx], decision: { identityChanged: false } };
-            const updated = applied.profile;
+            const updated = profiles[idx];
+            const changes = [];
+            if (modeChanged) changes.push(levelNotice(mode));
+            if (chartChange) {
+              const missing = nextSystem === "modern" && nextChart
+                ? selectedAsteroids.filter(key => !Number.isFinite(nextChart.asteroids?.[key]?.degree)) : [];
+              if (missing.length) throw new Error("No calculated position for " + missing.join(", ") + ".");
+              updated.chartSystem = nextSystem;
+              updated.birthChartData = nextChart;
+              // Keep the transcript, but never reuse evidence from the previous body set.
+              updated.routingState = null;
+              updated.chartSummary = null;
+              changes.push(chartNotice(previousSystem, nextSystem, previousAsteroids, selectedAsteroids));
+            }
             updated.selectedAsteroids = selectedAsteroids;
-            updated.memory = { ...(updated.memory || getDefaultProfileMemory()), preferredMode: mode, sensitivityFlags };
+            updated.memory = { ...(updated.memory || getDefaultProfileMemory()), preferredMode: mode };
+            const interrupted = pendingReadings.get(id);
+            if (changes.length) {
+              updated.pendingFollowUps = [];
+              const last = updated.conversationHistory?.at(-1);
+              if (last?.role === "assistant") last.settingsAfter = changes.join(" ");
+            }
             profiles[idx] = updated;
-            if (chartChange) invalidateProfileWrites(id);
+            if (chartChange || modeChanged) invalidateProfileWrites(id);
             setChartProfiles(profiles);
-            document.getElementById("profile-preferences-modal").classList.add("hidden");
             if (getActiveProfileId() === id) {
-              if (applied.decision.identityChanged) {
+              if (changes.length) {
                 cancelPendingChipReveal();
                 cancelOutgoingChatMotion();
                 hideSpinner();
-                renderConversation(updated);
+                chatMessages.querySelectorAll(".follow-up-suggestions").forEach(el => el.remove());
+                if (interrupted?.generation === generation && !messageInput.value.trim()) {
+                  messageInput.value = interrupted.message;
+                  resizeMessageInput();
+                }
+                if (chatMessages.lastElementChild?.classList.contains("reading-level-notice")) {
+                  chatMessages.lastElementChild.remove();
+                }
+                showReadingNotice(chatMessages, changes.join(" "), true);
               }
               if (chartChange) applyActiveChartDisplayChange(original.birthChartData, nextChart, previousSystem, nextSystem);
               syncChatDisclaimers(updated);
@@ -6208,10 +6416,10 @@
             alert("Could not save preferences: " + error.message);
           } finally {
             savingPreferences = false;
-            saveButton.disabled = false;
-            saveButton.textContent = "Save";
+            preferenceStatus.textContent = "";
+            syncPreferences();
           }
-        });
+      }
 
       document
         .getElementById("profile-birth-time-unknown")
@@ -6268,10 +6476,11 @@
             longitude: coordinates.longitude,
             timezone: timezone,
             asteroids: selectedAsteroids,
+            houseSystem: houseSystemOf(editingProfile),
             unknownBirthTime: timeUnknown,
           };
           try {
-            const response = await fetch(apiUrl("/api/birth-chart"), {
+            const response = await fetch(await apiUrl("/api/birth-chart"), {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(requestData),
@@ -6370,7 +6579,6 @@
                 preferredMode: "beginner",
                 lifeThemesDiscussed: [],
                 userGoals: [],
-                sensitivityFlags: [],
                 priorTopicsSummary: "",
               },
             };
@@ -6444,44 +6652,6 @@
       });
       messageInput.addEventListener("input", resizeMessageInput);
       resizeMessageInput();
-
-      // View Raw Data (in Settings dropdown) handler
-      viewRawDataSettingsBtn.addEventListener("click", () => {
-        const birthChartData = getActiveProfile()
-          ? getActiveProfile().birthChartData
-          : null;
-
-        if (!birthChartData) {
-          alert(
-            "No birth chart data available. Please send a message first to load your birth chart.",
-          );
-          return;
-        }
-        closeHeaderDropdown(document.getElementById("settings-dropdown"));
-
-        // Check if raw data display already exists
-        let rawDataDiv = document.getElementById("raw-data-display");
-
-        if (rawDataDiv) {
-          if (rawDataDiv.style.display === "none") {
-            rawDataDiv.style.display = "block";
-            viewRawDataSettingsBtn.textContent = "Hide Raw Data";
-          } else {
-            rawDataDiv.style.display = "none";
-            viewRawDataSettingsBtn.textContent = "View Raw Data";
-          }
-        } else {
-          rawDataDiv = document.createElement("div");
-          rawDataDiv.id = "raw-data-display";
-          rawDataDiv.className = "raw-data-display";
-          rawDataDiv.textContent = JSON.stringify(birthChartData, null, 2);
-          chatMessages.parentNode.insertBefore(
-            rawDataDiv,
-            chatMessages.nextSibling,
-          );
-          viewRawDataSettingsBtn.textContent = "Hide Raw Data";
-        }
-      });
 
       function formatBirthChartInfo(birthChart) {
         let info = "";
@@ -6835,7 +7005,9 @@
           // Widen outward first, reserving space for the angle labels and degrees.
           const labelClearance = wheelProfile.angleLabelPadHorizon + 27;
           const spareRadius = Math.max(0, width / 2 - baseRadius - labelClearance);
-          const totalRadius = baseRadius + Math.min(wheelProfile.zodiacExpansion, spareRadius);
+          const totalRadius = isMobileChart
+            ? baseRadius + Math.min(wheelProfile.zodiacExpansion, spareRadius)
+            : width / 2 - labelClearance;
           const innerRadius = baseRadius * wheelProfile.innerFrac;
           const zodiacBandHeight = wheelProfile.zodiacBand;
           const notchBandHeight = wheelProfile.notchBand;
@@ -7081,6 +7253,8 @@
               const displayDegree = chartToDisplayDegree(house.degree);
               const pos = getPosition(displayDegree, houseOuterRadius);
 
+              const houseHoverColor = [1, 4, 7, 10].includes(Number(house.number))
+                ? "#10b981" : "#ffb52e";
               // House cusp line (from inner circle to house outer edge)
               const innerPos = getPosition(displayDegree, innerRadius);
 
@@ -7095,18 +7269,6 @@
                 .attr("stroke-width", wheelProfile.houseHit)
                 .attr("opacity", 0)
                 .style("cursor", "pointer")
-                .on("mouseenter", function () {
-                  houseLine
-                    .attr("stroke-width", 3)
-                    .attr("opacity", 1)
-                    .attr("stroke", "#10b981");
-                })
-                .on("mouseleave", function () {
-                  houseLine
-                    .attr("stroke-width", 1.5)
-                    .attr("opacity", 1)
-                    .attr("stroke", chartHouseCusp);
-                })
                 .on("click", function () {
                   if (timeUnknown) return;
                   const houseSign = house.sign || "";
@@ -7144,18 +7306,6 @@
                 .attr("opacity", 1)
                 .attr("class", "house-line")
                 .style("cursor", "pointer")
-                .on("mouseenter", function () {
-                  d3.select(this)
-                    .attr("stroke-width", 3)
-                    .attr("opacity", 1)
-                    .attr("stroke", "#10b981");
-                })
-                .on("mouseleave", function () {
-                  d3.select(this)
-                    .attr("stroke-width", 1.5)
-                    .attr("opacity", 1)
-                    .attr("stroke", chartHouseCusp);
-                })
                 .on("click", function () {
                   if (timeUnknown) return;
                   const houseSign = house.sign || "";
@@ -7194,28 +7344,23 @@
                 .attr("font-weight", "200")
                 .text(house.number);
 
-              // Hover effects for house number
+              function setHouseHover(active) {
+                houseText
+                  .attr("font-size", (wheelProfile.houseNum + (active ? 4 : 0)) + "px")
+                  .attr("fill", active ? houseHoverColor : chartText)
+                  .attr("font-weight", "200");
+                houseLine
+                  .attr("stroke-width", active ? 3 : 1.5)
+                  .attr("opacity", 1)
+                  .attr("stroke", active ? houseHoverColor : chartHouseCusp);
+              }
+              for (const target of [houseHitArea, houseLine, houseGroup]) {
+                target
+                  .on("mouseenter", () => setHouseHover(true))
+                  .on("mouseleave", () => setHouseHover(false));
+              }
+
               houseGroup
-                .on("mouseenter", function () {
-                  houseText
-                    .attr("font-size", `${wheelProfile.houseNum + 4}px`)
-                    .attr("fill", "#10b981")
-                    .attr("font-weight", "200");
-                  houseLine
-                    .attr("stroke-width", 3)
-                    .attr("opacity", 1)
-                    .attr("stroke", "#10b981");
-                })
-                .on("mouseleave", function () {
-                  houseText
-                    .attr("font-size", `${wheelProfile.houseNum}px`)
-                    .attr("fill", chartText)
-                    .attr("font-weight", "200");
-                  houseLine
-                    .attr("stroke-width", 1.5)
-                    .attr("opacity", 1)
-                    .attr("stroke", chartHouseCusp);
-                })
                 .on("click", function () {
                   if (timeUnknown) return;
                   const houseSign = house.sign || "";
@@ -7412,7 +7557,7 @@
           const planetGlyphColor = chartText;
           const planetGroupsByName = {};
           const angleHighlightByName = {};
-          const PLANET_BUBBLE = 1.28;
+          const PLANET_BUBBLE = isMobileChart ? 1.28 : 1.28 * 1.1;
           const DEGREE_BUBBLE = 1.35;
           function bubbleTransform(el, scale) {
             const x = parseFloat(el.attr("x")) || 0;
@@ -8121,13 +8266,7 @@
               const icDisplayDegree = chartToDisplayDegree(icDegree);
               const icPos = getPosition(icDisplayDegree, houseOuterRadius);
               const innerIcPos = getPosition(icDisplayDegree, innerRadius);
-              const house4 =
-                birthChart.houses && birthChart.houses.find
-                  ? birthChart.houses.find(function (h) {
-                      return h && h.number === 4;
-                    })
-                  : birthChart.houses && birthChart.houses[3];
-              const icSign = house4 ? house4.sign || "" : "";
+              const icSign = Object.keys(CHART_TABLE_SIGN_ABBR)[Math.floor(icDegree / 30)];
               const icDM = formatDegreeDM(icDegree);
               addAngleLine(
                 icDisplayDegree,
@@ -8402,100 +8541,6 @@
             container.innerHTML = `<div style="color: #ff6b6b; padding: 20px; text-align: center;">Error rendering chart wheel: ${error.message}<br><small>Check console for details</small></div>`;
           }
           clearChartTable();
-        }
-      }
-
-      // Add function to toggle raw chart data visibility
-      function toggleRawChartData(button) {
-        const container = button.parentElement;
-        let rawDataDiv = container.querySelector(".raw-chart-data");
-
-        if (!rawDataDiv) {
-          // Create raw data div if it doesn't exist
-          rawDataDiv = document.createElement("div");
-          rawDataDiv.className = "raw-chart-data";
-          rawDataDiv.style.display = "none";
-
-          const birthChart = JSON.parse(button.dataset.chart);
-          let rawData = "";
-
-          // Birth Data
-          rawData += "Birth Data:\n";
-          rawData += `Date: ${birthChart.birthData.date}\n`;
-          rawData += `Time: ${birthChart.birthData.time}\n`;
-          rawData += `Location: ${birthChart.birthData.location.latitude}°N, ${birthChart.birthData.location.longitude}°E (UTC${birthChart.birthData.location.timezone})\n\n`;
-
-          // Angular Points
-          rawData += "Angular Points:\n";
-          rawData += `Ascendant: ${birthChart.angles.ascendant.degree.toFixed(
-            2,
-          )}° ${birthChart.angles.ascendant.sign} (${
-            birthChart.angles.ascendant.element
-          })\n`;
-          rawData += `Midheaven: ${birthChart.angles.midheaven.degree.toFixed(
-            2,
-          )}° ${birthChart.angles.midheaven.sign} (${
-            birthChart.angles.midheaven.element
-          })\n\n`;
-
-          const node = chartBodies(birthChart).northnode;
-          if (node) rawData += "North Node: " + formatLongitude(node.degree, node.sign, node.isRetrograde) +
-            (node.house && !birthChart.unknownBirthTime ? " - House " + node.house : "") + "\n\n";
-          // Planetary Positions
-          rawData += "Planetary Positions:\n";
-          for (const [planet, data] of Object.entries(birthChart.planets)) {
-            rawData += `${
-              planet.charAt(0).toUpperCase() + planet.slice(1)
-            }: ${data.degree.toFixed(2)}° ${data.sign} (${data.element})`;
-            if (data.isRetrograde) rawData += " ℞";
-            rawData += ` - House ${data.house}\n`;
-          }
-          rawData += "\n";
-
-          if (
-            birthChart.asteroids &&
-            Object.keys(birthChart.asteroids).length
-          ) {
-            rawData += "Asteroids:\n";
-            for (const [name, data] of Object.entries(birthChart.asteroids)) {
-              rawData += `${
-                name.charAt(0).toUpperCase() + name.slice(1)
-              }: ${data.degree.toFixed(2)}° ${data.sign}`;
-              if (data.isRetrograde) rawData += " ℞";
-              rawData += ` - House ${data.house}\n`;
-            }
-            rawData += "\n";
-          }
-
-          // Houses
-          rawData += "Houses:\n";
-          birthChart.houses.forEach((house) => {
-            rawData += `House ${house.number}: ${house.degree.toFixed(2)}° ${
-              house.sign
-            } (${house.element})\n`;
-          });
-          rawData += "\n";
-
-          // Aspects
-          rawData += "Aspects:\n";
-          chartDisplayAspects(birthChart).forEach((aspect) => {
-            rawData += `${
-              chartLabel(aspect.planet1)
-            } ${aspect.aspect} ${
-              chartLabel(aspect.planet2)
-            } (${aspect.orb.toFixed(2)}° orb)\n`;
-          });
-
-          rawDataDiv.textContent = rawData;
-          container.appendChild(rawDataDiv);
-        }
-
-        if (rawDataDiv.style.display === "none") {
-          rawDataDiv.style.display = "block";
-          button.textContent = "Hide Raw Chart Data";
-        } else {
-          rawDataDiv.style.display = "none";
-          button.textContent = "View Raw Chart Data";
         }
       }
 

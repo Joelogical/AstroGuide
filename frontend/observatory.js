@@ -2,8 +2,6 @@
   const $ = s => document.querySelector(s);
   const chart = $('.chart-sidebar');
   const desktop = matchMedia('(min-width:900px)');
-  const menu = $('#settings-dropdown');
-  menu.insertAdjacentHTML('beforeend','<button type="button" class="dropdown-action-btn" id="try-observatory">Try Observatory</button>');
   const title = $('.chat-header .app-title');
   const identity = $('#chart-identity');
   identity.insertAdjacentHTML('afterend',`
@@ -54,6 +52,9 @@
     switchLayout();
   });
 
+  function aspectQuery(item) {
+    return [chartLabel(item.planet1), item.aspect.toLowerCase(), chartLabel(item.planet2)].join(' ');
+  }
   function aspectGrid(items, data) {
     const normalize = value => String(value).trim().toLowerCase();
     const title = key => chartLabel(key);
@@ -74,6 +75,7 @@
     info.textContent = hint;
     const matrix = document.createElement('div');
     matrix.className = 'matrix-cells';
+    const bind = finePositions.chatTargets(matrix, queryChartElement);
     matrix.style.setProperty('--count', order.length);
     const labels = order.map(key => {
       const label = document.createElement('div');
@@ -119,7 +121,8 @@
             labels[j].classList.remove('paired');
             info.textContent = hint;
           }
-          cell.onpointerenter = cell.onfocus = cell.onclick = highlight;
+          cell.onpointerenter = cell.onfocus = highlight;
+          bind(cell, aspectQuery(item), cell);
           cell.onpointerleave = cell.onblur = clear;
         }
         cell.style.gridArea = (i+1) + ' / ' + (j+1);
@@ -186,13 +189,18 @@
     table.innerHTML = '<thead><tr>' +
       '<th scope="col">Planet</th><th scope="col">Aspect</th>' +
       '<th scope="col">Planet</th><th scope="col">Orb</th></tr></thead>';
+    const wrapper = document.createElement('div');
+    wrapper.className = 'aspect-rows';
+    wrapper.append(table);
+    const bind = finePositions.chatTargets(wrapper, queryChartElement);
     const body = table.createTBody();
     for (const item of items) {
       const row = body.insertRow();
       row.append(aspectPart(item.planet1), aspectPart(item.aspect, true), aspectPart(item.planet2));
       row.insertCell().textContent = aspectOrb(item.orb) || '—';
+      bind(row, aspectQuery(item));
     }
-    list.replaceChildren(table);
+    list.replaceChildren(wrapper);
   }
   new MutationObserver(aspects).observe($('#chart-wheel-container'),{childList:true});
   const panels = {

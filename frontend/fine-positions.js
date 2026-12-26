@@ -46,7 +46,6 @@ const finePositions = (() => {
   function longitudeCell(planet, longitude, tag = "td") {
     const cell = document.createElement(tag);
     cell.className = "col-longitude";
-    cell.title = longitude;
     const label = longitude.replace(/^(\d+°) (.+) (\d+′)\d+″/, "$2 $1$3");
     cell.textContent = label;
     cell.insertAdjacentHTML("afterbegin", icon(planet.sign));
@@ -56,16 +55,16 @@ const finePositions = (() => {
     const number = document.createElement("td");
     number.className = "col-house";
     number.textContent = house;
-    return '<tr><td class="col-planet">' + icon(key) + name + '</td>' + longitudeCell(planet, longitude) + number.outerHTML + '</tr>';
+    return '<tr data-point="' + key + '"><td class="col-planet">' + icon(key) + name + '</td>' + longitudeCell(planet, longitude) + number.outerHTML + '</tr>';
   };
 
-  position.referenceCards = function (angles, houses, unknown) {
+  position.referenceCards = function (angles, houses, unknown, houseSystem) {
     function card(title, content) {
       const body = unknown
         ? '<p class="asteroid-hint">A birth time is needed to calculate ' + title.toLowerCase() + '.</p>'
         : content;
       return '<section class="fine-positions fine-' + title.toLowerCase() + '"><h3>' +
-        title + '</h3>' + body + '</section>';
+        (title === 'Houses' && houseSystem === 'equal' ? 'Equal houses' : title) + '</h3>' + body + '</section>';
     }
     if (unknown) return card("Houses") + card("Angles");
     function longitude(point, tag) {
@@ -74,7 +73,7 @@ const finePositions = (() => {
     }
     const rows = Array.from({length:12}, (_, i) => {
       const n = i + 1;
-      return '<tr><td class="col-planet">' + n + '</td>' + longitude(houses[n]) + '</tr>';
+      return '<tr data-point="' + n + '"><td class="col-planet">' + n + '</td>' + longitude(houses[n]) + '</tr>';
     });
     const table = '<table class="chart-table"><thead><tr><th class="col-planet">House</th>' +
       '<th class="col-longitude">Longitude</th></tr></thead><tbody>' + rows.join("") + '</tbody></table>';
@@ -83,10 +82,97 @@ const finePositions = (() => {
       ["MC", angles.midheaven || houses[10]], ["11th", houses[11]], ["12th", houses[12]]
     ];
     const summary = points.map(([label, point]) =>
-      '<div><dt>' + label + '</dt>' +
+      '<div data-point="' + (label === "ASC" ? "ascendant" : label === "MC" ? "midheaven" : parseInt(label, 10)) + '"><dt>' + label + '</dt>' +
       longitude(point, "dd") + '</div>'
     ).join("");
     return card("Houses", table) + card("Angles", '<dl>' + summary + '</dl>');
+  };
+  position.chatTargets = function (grid, ask) {
+    const highlight = document.createElement("span");
+    highlight.className = "placement-highlight";
+    highlight.setAttribute("aria-hidden", "true");
+    grid.append(highlight);
+    const tip = document.createElement("span");
+    tip.className = "placement-tip";
+    tip.textContent = "you will ask about this in chat";
+    tip.setAttribute("role", "tooltip");
+    let timer;
+    function clear() {
+      clearTimeout(timer);
+      tip.remove();
+      highlight.classList.remove("active");
+    }
+    function track(row, hover) {
+      clearTimeout(timer);
+      tip.remove();
+      const bounds = grid.getBoundingClientRect();
+      const rect = row.getBoundingClientRect();
+      const scale = bounds.width / grid.offsetWidth || 1;
+      const x = (rect.left - bounds.left) / scale;
+      const y = (rect.top - bounds.top) / scale;
+      const w = rect.width / scale, h = rect.height / scale;
+      const pad = row.matches(".aspect-link") ? 0 : 3;
+      const rightInset = row.closest(".fine-angles") ? w * 0.05 : 0;
+      Object.assign(highlight.style, {
+        transform: "translate(" + (x - pad) + "px," + y + "px)",
+        width: w + 2 * pad - rightInset + "px", height: h + "px",
+      });
+      if (!highlight.classList.contains("active")) {
+        void highlight.offsetWidth;
+        highlight.classList.add("active");
+      }
+      if (!hover) return;
+      timer = setTimeout(() => {
+        if (!row.isConnected || !row.matches(":hover")) return;
+        grid.append(tip);
+        tip.style.left = Math.max(0, Math.min(grid.clientWidth - tip.offsetWidth,
+          x + (w - tip.offsetWidth) / 2)) + "px";
+        const top = y - tip.offsetHeight - 6;
+        const viewport = grid.closest("#chart-table-details, .aspect-scroll");
+        const header = grid.querySelector("thead th");
+        const edge = header?.getBoundingClientRect().bottom ?? viewport.getBoundingClientRect().top;
+        tip.style.top = (top >= edge - bounds.top
+          ? top : y + h + 6) + "px";
+      }, 1000);
+    }
+    grid.addEventListener("pointerleave", clear);
+    grid.addEventListener("pointerover", event => {
+      if (!event.target.closest("[data-chat-target]")) clear();
+    });
+    return function bind(row, query, button) {
+      row.dataset.chatTarget = "";
+      if (!button) {
+        button = document.createElement("button");
+        button.type = "button";
+        button.className = "placement-ask";
+        button.setAttribute("aria-label", query);
+        row.firstElementChild.append(button);
+      }
+      row.addEventListener("pointerenter", e => track(row, e.pointerType !== "touch"));
+      row.addEventListener("pointerleave", () => {
+        clearTimeout(timer);
+        tip.remove();
+      });
+      button.addEventListener("focus", () => { if (button.matches(":focus-visible")) track(row, false); });
+      button.addEventListener("blur", clear);
+      button.addEventListener("click", () => { clear(); ask(query); });
+      button.addEventListener("keydown", e => { if (e.key === "Escape") clear(); });
+    };
+  };
+  position.enableChat = function (grid, planets, houses, angles, unknown, ask) {
+    const bind = position.chatTargets(grid, ask);
+    for (const row of grid.querySelectorAll("[data-point]")) {
+      const key = row.dataset.point;
+      const isHouse = /^\d+$/.test(key);
+      const point = isHouse ? houses[key] : angles[key] || planets[key];
+      if (!point || point.displayOnly) continue;
+      const name = isHouse ? "house " + key : chartLabel(key);
+      const sign = point.sign ? " in " + point.sign : "";
+      const house = !unknown && planets[key] && point.house ? " in house " + point.house : "";
+      const query = isHouse ? "Interpret house " + key + (point.sign ? " with " + point.sign + " on the cusp" : "") + " in my chart."
+        : "Interpret my " + name + sign + house + ".";
+      bind(row, query);
+    }
   };
   position.icon = icon;
   return position;

@@ -2,6 +2,7 @@
 const { ensureArchitecture } = require("./chart_architecture");
 const { chartCapabilities } = require("./chart_capabilities");
 const { isBroadPersonalRequest } = require("./personal_request");
+const { interpretiveQuestion } = require("./conversation_focus");
 const MAJOR = new Set(["conjunction", "opposition", "square", "trine", "sextile"]);
 const ASPECT_WORDING = {
   opposition: /\boppos(?:ition|itions|e|es|ed|ing|ite)\b/,
@@ -27,7 +28,11 @@ function explorationCatalog(arch) {
   const caps = chartCapabilities(arch), conditions = arch.planetConditions || {};
   const allowed = name => Object.hasOwn(conditions, name) && (caps.allowOuterPlanets || !["uranus", "neptune", "pluto"].includes(name));
   const items = [];
-  const add = (id, score, evidence, names = [], anchors = []) => items.push({ id, score, evidence, names, anchors });
+  const add = (id, score, evidence, names = [], anchors = []) => {
+    const domains = caps.canUseHouses ? names.flatMap(name => conditions[name]?.house ? ["house:" + conditions[name].house] : []) : [];
+    if (id.startsWith("house-ruler:")) domains.push("house:" + id.split(":")[1]);
+    items.push({ id, score, evidence, names, anchors, domains:[...new Set(domains)] });
+  };
   for (const [name, c] of Object.entries(conditions)) {
     if (!allowed(name)) continue;
     const prominence = (arch.dominantPlanets || []).find(d => d.planet === name);
@@ -82,7 +87,7 @@ function mentionedEvidence(item, reply) {
     const text = p.toLowerCase();
     return text.length >= 100 && item.names.every(n => new RegExp("\\b" + n + "\\b").test(text)) &&
       item.anchors.every(a => {
-        if (a === "rulership-link") return /\b(dispositor\w*|rulership|rulers?|ruled|rules|chain|cycle|loop)\b/.test(text);
+        if (a === "rulership-link") return /\b(dispositor\w*|rulerships?|rulers?|ruled|rules|chains?|cycles?|loops?)\b/.test(text);
         if (a === "rul") return /\brul(?:e|es|ed|er|ers|ing|ership)\b/.test(text);
         if (item.id.startsWith("aspect:") && ASPECT_WORDING[a]) return ASPECT_WORDING[a].test(text);
         if (item.id.startsWith("house-ruler:") && /^\d+$/.test(a)) {
@@ -93,11 +98,13 @@ function mentionedEvidence(item, reply) {
   });
 }
 
-function confirmChartExploration(plan, reply, architecture) {
+function confirmChartExploration(plan, reply, architecture, developedEvidenceIds = []) {
   if (!plan) return null;
-  const confirmed = explorationCatalog(architecture).filter(i => plan.presented.includes(i.id) && mentionedEvidence(i, reply)).map(i => i.id);
+  // Record developed supporting evidence in the reply that actually discussed
+  // it, rather than discovering it later during a clarification or follow-up.
+  const confirmed = plan.phase === "repair" ? [] : explorationCatalog(architecture).filter(i => developedEvidenceIds.includes(i.id) || mentionedEvidence(i, reply)).map(i => i.id);
   return { ...plan, exploration: { version: 1, covered: [...new Set([...plan.alreadyCovered, ...confirmed])],
-    lastFocus: plan.phase === "repair" ? plan.lastFocus : confirmed,
+    lastFocus: plan.phase === "repair" ? plan.lastFocus : [...plan.presented.filter(id => confirmed.includes(id)), ...confirmed.filter(id => !plan.presented.includes(id))].slice(0, 3),
     insights: plan.phase === "repair" ? (plan.insights || []) : [...new Set([...(plan.insights || []), String(reply || "").slice(0, 1200)])].filter(Boolean).slice(-24),
     themes: [...new Set([...(plan.themes || []), ...conclusionThemes(reply)])] } };
 }
@@ -108,7 +115,7 @@ function selectChartExploration({ route, architecture, previous, history = [], r
   if (!personal && !(route.primaryIntent === "CHART_ANALYSIS" && route.progressionEligible)) return null;
   const catalog = explorationCatalog(architecture);
   const historical = catalog.filter(i => history.some(h => h.role === "assistant" && mentionedEvidence(i, h.content))).map(i => i.id);
-  const covered = [...new Set([...(previous?.exploration?.covered || []), ...historical])];
+  const covered = [...new Set([...(previous?.exploration?.covered || []), ...(!repair ? historical : [])])];
   const insights = [...new Set([...(previous?.exploration?.insights || []), ...history.filter(h => h.role === "assistant" && typeof h.content === "string").map(h => h.content.slice(0, 1200))])].slice(-24);
   const themes = [...new Set([...(previous?.exploration?.themes || []), ...history.filter(h => h.role === "assistant").flatMap(h => conclusionThemes(h.content))])];
   const lastFocus = previous?.exploration?.lastFocus || [];
@@ -123,7 +130,9 @@ function selectChartExploration({ route, architecture, previous, history = [], r
   const chosen = [];
   if (!repair) {
     const pool = remaining.slice();
-    if (!opening) pool.sort((a, b) => familyCount(family(a)) - familyCount(family(b)) || priority(b) - priority(a) || a.id.localeCompare(b.id));
+    const lastDomains = new Set(catalog.filter(item => lastFocus.includes(item.id)).flatMap(item => item.domains));
+    const domainOverlap = item => item.domains.filter(domain => lastDomains.has(domain)).length;
+    if (!opening) pool.sort((a, b) => domainOverlap(a) - domainOverlap(b) || familyCount(family(a)) - familyCount(family(b)) || priority(b) - priority(a) || a.id.localeCompare(b.id));
     while (pool.length && chosen.length < (opening ? 3 : 1)) {
       const kinds = chosen.map(i => i.id.split(":")[0]);
       const diverse = pool.findIndex(i => !kinds.includes(i.id.split(":")[0]));
@@ -147,13 +156,14 @@ function selectChartExploration({ route, architecture, previous, history = [], r
       phase === "exhausted" ? "The supported catalog has been assigned. Say briefly that a focused direction would help; do not recycle the overview or invent a new factor." :
       "Develop the following computed evidence into one connected " + (personal ? "insight about the person" : "analysis of the chart's structure") + ". New evidence must yield a new implication, not a reworded earlier conclusion. Explain why it adds to the reading; avoid a placement inventory.",
     ...chosen.map(i => "ASSIGNED " + i.id + ": " + i.evidence),
+    ...chosen.map(i => "INTERNAL QUESTION FOR THIS OBSERVATION (answer it; do not announce its topic or print it as a question/heading): " + (personal ? interpretiveQuestion(i) : "Explain one previously unexplored structural consequence of this computed relationship; keep this a chart inspection rather than a personality claim.")),
     ...(repair ? catalog.filter(i => lastFocus.includes(i.id)).map(i => "PREVIOUS FOCUS: " + i.evidence) : []),
     ...(!repair && themes.length ? ["CONCLUSIONS ALREADY EXPLAINED: " + themes.map(id => CONCLUSION_THEMES[id]?.label).filter(Boolean).join("; ") + ". Do not make one of these the conclusion of this continuation under a different aspect name. Find a distinct, specific implication of the assigned evidence. Do not add a final paragraph that ties it back to the original stability/freedom theme."] : []),
-    "Begin with a new observation, not 'let us explore two more aspects'. Do not define every planet and aspect or build one disconnected paragraph per factor. Check the prior replies: avoid repeating the same conclusions under different chart labels. Explain a distinct implication supported by this evidence and connect the factors where justified.",
-    "CONVERSATION, NOT A REPORT: Continue as someone noticing another part of this same chart while talking with the person. On a continuation, develop one new thread in one or two short connected paragraphs. You may move to a different part of the chart without connecting it back to the dominant pattern. Do not force every new observation to reinforce, balance, or mitigate an earlier aspect. Do not restart the introduction or announce that you are going deeper. No headings, bold category labels, bullet lists, trait inventories, summary-field outlines, closing recaps, or menus of possible queries. Do not end with an invitation to choose a topic or an unsolicited question. Let the observation stand so the conversation can continue. Chart terminology supports the point; it is not the outline. Do not imitate an earlier report-shaped assistant reply. Do not predict timing, transits, or progressions.",
-    "Include each assigned factor's name and identifying relationship in a developed paragraph, then explain its possible human significance. For a house ruler, use the numeric house number (e.g. house 3). Give a short plain gloss in beginner mode. Do not expose internal IDs or tracking. Use only supplied chart evidence. Do not calculate additional aspects or rulerships. Minor aspects add nuance and do not overrule major patterns. Mention old factors only to explain a genuinely new connection. Match the selected beginner/advanced register. Interpretations are possibilities, not certain personality facts.",
+    ...(repair ? ["CLARIFICATION, NOT EXPLORATION: Keep the meaning of the immediately preceding reply. Replace abstract language with a simpler explanation or a clearly hypothetical example of that same point. Do not add another chart factor or turn an uncertain interpretation into a fact. Do not repeat the original wording verbatim."] : ["Begin with a new observation, not 'let us explore two more aspects'. Do not define every planet and aspect or build one disconnected paragraph per factor. Check the prior replies: avoid repeating the same conclusions under different chart labels. Explain a distinct implication supported by this evidence and connect the factors where justified."]),
+    "CONVERSATION, NOT A REPORT: Continue as someone noticing another part of this same chart while talking with the person. Use one or two short connected paragraphs. A broad follow-up develops one new thread; a clarification explains the previous thread more clearly. You may move to a different part of the chart without connecting it back to the dominant pattern. Do not force every new observation to reinforce, balance, or mitigate an earlier aspect. Do not restart the introduction or announce that you are going deeper. No headings, bold category labels, bullet lists, trait inventories, summary-field outlines, closing recaps, or menus of possible queries. Do not end with an invitation to choose a topic or an unsolicited question. Let the observation stand so the conversation can continue. Chart terminology supports the point; it is not the outline. Do not imitate an earlier report-shaped assistant reply. Do not predict timing, transits, or progressions.",
+    "Explain a particular pattern of attention, choice, or response, not another list of virtues or tensions. A hypothetical everyday example may make the distinction clear; never invent a personal event or imply the person has confirmed it. Weave the chart relationship into the explanation where it helps; do not give a textbook introduction or a separate paragraph per planet. Give a short plain gloss in beginner mode. Return developedEvidenceIds only for supplied computed evidence actually developed in the reply, not every name mentioned. The IDs stay in metadata, never in reply text. During clarification use an empty list. Use only supplied chart evidence. Do not calculate additional aspects or rulerships. Minor aspects add nuance and do not overrule major patterns. " + (repair ? "Keep the previous factors and their meaning. " : "Mention old factors only to explain a genuinely new connection. ") + "Match the selected beginner/advanced register. Interpretations are possibilities, not certain personality facts.",
   ].join("\n");
-  return { phase, themes, insights, candidates: candidates.map(({ id, evidence }) => ({ id, evidence })), lastFocus, alreadyCovered: covered, presented: chosen.map(i => i.id), directive,
+  return { phase, themes, insights, candidates: candidates.map(item => ({ id:item.id, evidence:item.evidence, question:personal ? interpretiveQuestion(item) : "Inspect the supplied computed structural relationship." })), lastFocus, alreadyCovered: covered, presented: chosen.map(i => i.id), directive,
     exploration: { version: 1, covered: [...new Set([...covered, ...chosen.map(i => i.id)])], lastFocus, themes, insights } };
 }
 
