@@ -75,7 +75,7 @@ module.exports = async function () {
   const input = { value: "" };
   const prefs = {
     document: { getElementById: () => form, createElement: () => ({ setAttribute: noop }) },
-    chatMessages: { appendChild: el => notices.push(el.textContent), querySelectorAll: () => [] },
+    chatMessages: { querySelector: () => ({ textContent: "Welcome" }), appendChild: el => notices.push(el.textContent), querySelectorAll: () => [] },
     quickPreferences: {}, preferenceStatus: {}, levelSlider: form, syncPreferences: noop,
     savingPreferences: false, changingHouses: false, profileById: () => profile,
     getChartProfiles: () => [profile], setChartProfiles: noop, getActiveProfileId: () => "p",

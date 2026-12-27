@@ -1178,7 +1178,6 @@ app.post("/api/chat", (req, res) => {
       const functions = getFunctionDefinitions();
       let completion;
       let usedExternalResources = false;
-      let memoryUpdate = null;
       let chartSummaryUpdate = null;
 
       const createArgs = {
@@ -1217,9 +1216,6 @@ app.post("/api/chat", (req, res) => {
           console.error("[CHAT] Error parsing function arguments:", parseError);
         }
 
-        if (functionName === "update_profile_memory") {
-          memoryUpdate = functionArgs;
-        }
         if (functionName === "save_chart_summary") {
           chartSummaryUpdate = functionArgs;
         }
@@ -1379,9 +1375,6 @@ app.post("/api/chat", (req, res) => {
         followUpSuggestions,
         followUpQuestion: followUpSuggestions[0] || null,
         routingState,
-        ...(memoryUpdate != null && Object.keys(memoryUpdate).length > 0
-          ? { memoryUpdate }
-          : {}),
         ...(chartSummaryUpdate != null &&
         Object.keys(chartSummaryUpdate).length > 0
           ? { chartSummaryUpdate }

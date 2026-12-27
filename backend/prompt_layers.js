@@ -352,7 +352,7 @@ function buildProfileMemoryBlock(profileMemory, options) {
   if (priorSummary) block += "Prior topics summary: " + priorSummary + "\n";
   block +=
     "--- END PROFILE MEMORY ---\n\n" +
-    "Use PROFILE MEMORY when it bears on this question, so you do not repeat basics already established. Do not invent earlier discussions that are not recorded here or in the conversation. Do not recap the previous reply. Call update_profile_memory when they share new themes or goals.\n\n";
+    "Use PROFILE MEMORY when it bears on this question, so you do not repeat basics already established. Do not invent earlier discussions that are not recorded here or in the conversation. Do not recap the previous reply.\n\n";
 
   return block;
 }

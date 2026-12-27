@@ -554,6 +554,20 @@
         color: var(--text);
         border: 1px solid var(--accent);
       }
+      .initial-message .memory-info {font-size:0.9rem;line-height:1.55;color:var(--text-secondary);margin:10px 0 14px}
+      .memory-choices {display:flex;gap:8px;flex-wrap:wrap}
+      .memory-choices .follow-up-chip {margin:0;width:auto;opacity:1}
+      #clear-reading-notice {
+        position:fixed;top:12%;left:50%;transform:translateX(-50%);z-index:9999;
+        width:max-content;max-width:min(90vw,360px);border:1px solid var(--border);
+        background:var(--surface-raised);color:var(--text);font:14px/1.5 "Segoe UI",sans-serif;
+        padding:13px 18px;border-radius:16px;text-align:center;box-shadow:0 10px 36px #0005;
+        pointer-events:none;
+      }
+      @media(prefers-reduced-motion:no-preference) {
+        #clear-reading-notice:not([hidden]) {animation:clear-notice 3.3s ease both}
+        @keyframes clear-notice {0%,100%{opacity:0} 6%,92%{opacity:1}}
+      }
       .bot-message.initial-message {
         white-space: normal;
         padding: 0 2px;
@@ -2203,6 +2217,8 @@
     </style>
     <link rel="stylesheet" href="observatory.css" />
 
+    <div id="clear-reading-notice" hidden role="status" aria-live="polite"></div>
+    <script src="personal_memory.js"></script>
     <script src="profile_lifecycle.js"></script>
     <script src="birthplace.js"></script>
     <script src="fine-positions.js"></script>
@@ -2346,11 +2362,15 @@
       // ---------- Profile storage (switch between charts) ----------
       const PROFILE_STORAGE_KEY = "chartProfiles";
       const ACTIVE_PROFILE_KEY = "activeProfileId";
+      const SESSION_READING_KEY = "astroguideSessionReadings";
 
       function getChartProfiles() {
         try {
           const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
-          const profiles = raw ? JSON.parse(raw) : [];
+          let sessions = [];
+          try { sessions = JSON.parse(sessionStorage.getItem(SESSION_READING_KEY) || "[]"); }
+          catch { /* Never fall back to saving session readings on disk. */ }
+          const profiles = personalMemory.restoreProfiles(raw ? JSON.parse(raw) : [], sessions);
           // Discard the retired preference without touching saved conversations.
           let migrated = false;
           for (const profile of profiles) {
@@ -2369,7 +2389,10 @@
       }
 
       function setChartProfiles(profiles) {
-        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profiles));
+        const { saved, sessions } = personalMemory.splitProfiles(profiles);
+        if (sessions.length) sessionStorage.setItem(SESSION_READING_KEY, JSON.stringify(sessions));
+        else sessionStorage.removeItem(SESSION_READING_KEY);
+        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(saved));
       }
 
       function getActiveProfileId() {
@@ -2467,11 +2490,20 @@
         setChartProfiles(profiles);
       }
 
-      function saveActiveProfileConversation(history, profileId) {
+      function saveActiveProfileConversation(history, profileId, learnedFrom, question) {
         const profiles = getChartProfiles();
         const id = profileId || getActiveProfileId();
         const idx = profiles.findIndex((x) => x.id === id);
         if (idx === -1) return;
+        if (learnedFrom) {
+          const memory = profiles[idx].memory || getDefaultProfileMemory();
+          profiles[idx].memory = personalMemory.learn(memory, learnedFrom);
+        }
+        if (question) {
+          const reply = history.at(-1);
+          const id = personalMemory.recall(profiles[idx].memory, question, history.slice(0, -1));
+          if (id) reply.localMemoryId = id;
+        }
         profiles[idx].conversationHistory = history;
         setChartProfiles(profiles);
       }
@@ -2549,39 +2581,15 @@
         return p.memory;
       }
 
-      function mergeMemoryUpdate(update, profileId) {
-        if (!update || typeof update !== "object") return;
+      let lastMemoryList = null;
+      function updateMemory(id, transform) {
         const profiles = getChartProfiles();
-        const id = profileId || getActiveProfileId();
-        const idx = profiles.findIndex((x) => x.id === id);
-        if (idx === -1) return;
-        const mem = profiles[idx].memory || getDefaultProfileMemory();
-        if (
-          Array.isArray(update.lifeThemesDiscussed) &&
-          update.lifeThemesDiscussed.length > 0
-        ) {
-          mem.lifeThemesDiscussed = [
-            ...new Set([
-              ...(mem.lifeThemesDiscussed || []),
-              ...update.lifeThemesDiscussed,
-            ]),
-          ].slice(-20);
-        }
-        if (Array.isArray(update.userGoals) && update.userGoals.length > 0) {
-          mem.userGoals = [
-            ...new Set([...(mem.userGoals || []), ...update.userGoals]),
-          ].slice(-15);
-        }
-        if (
-          update.priorTopicsSummary &&
-          String(update.priorTopicsSummary).trim()
-        ) {
-          mem.priorTopicsSummary = String(update.priorTopicsSummary)
-            .trim()
-            .slice(0, 500);
-        }
-        profiles[idx].memory = mem;
-        setChartProfiles(profiles);
+        const owner = profiles.find(p => p.id === id);
+        if (!owner || id !== getActiveProfileId()) throw Error("Select the current profile and try again.");
+        owner.memory = transform(owner.memory || getDefaultProfileMemory());
+        try { setChartProfiles(profiles); }
+        catch { throw Error("Could not save on this device. Check browser storage."); }
+        return owner;
       }
 
       function migrateFromLegacyProfiles() {
@@ -2840,6 +2848,65 @@
         if (live) ensureElementVisible(notice, { smooth: true, duration: 350 });
       }
 
+      const greeting = chatMessages.querySelector(".initial-message p").textContent.trim();
+      function renderMemoryChoice(profile, initial) {
+        const pending = personalMemory.needsChoice(profile);
+        messageInput.disabled = sendButton.disabled = pending;
+        messageInput.placeholder = pending ? "Choose a memory option to start…" : "Message…";
+        initial.replaceChildren();
+        const question = document.createElement("p");
+        question.textContent = pending
+          ? "Would you like me to remember details you share so future chart readings feel more personal?"
+          : greeting;
+        initial.append(question);
+        if (!pending) return false;
+        const detail = document.createElement("p");
+        detail.className = "memory-info";
+        detail.textContent = "Choose “Remember me” to save chat and personal details in this browser. Choose “This session only” to keep them just for this tab. Your birth chart and preferences stay saved either way.";
+        if (profile.conversationHistory?.length || personalMemory.entries(profile.memory || {}).length) {
+          detail.textContent += " Your choice also applies to existing chat and memories.";
+        }
+        initial.append(detail);
+        const options = document.createElement("div");
+        options.className = "memory-choices";
+        for (const [mode, label] of [["remember", "Remember me"], ["session", "This session only"]]) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "follow-up-chip";
+          button.textContent = label;
+          button.onclick = () => {
+            if (getActiveProfileId() !== profile.id) return;
+            const profiles = getChartProfiles();
+            const current = profiles.find(p => p.id === profile.id);
+            if (!current) return;
+            if (personalMemory.needsChoice(current)) {
+              current.memoryMode = mode;
+              try { setChartProfiles(profiles); }
+              catch {
+                detail.textContent = "Couldn’t save your choice. Check browser storage and try again.";
+                return;
+              }
+            }
+            renderConversation(current);
+            messageInput.focus();
+          };
+          options.append(button);
+        }
+        initial.append(options);
+        return true;
+      }
+
+      let clearNoticeTimer;
+      function showClearNotice(profile) {
+        const notice = document.getElementById("clear-reading-notice");
+        notice.textContent = profile.memoryMode === "remember"
+          ? "Chat cleared. Your next reading starts fresh. Saved personal memories remain."
+          : "Chat and session memories cleared. Your next reading starts fresh.";
+        notice.hidden = false;
+        clearTimeout(clearNoticeTimer);
+        clearNoticeTimer = setTimeout(() => { notice.hidden = true; }, 3300);
+      }
+
       function renderConversation(profile, options) {
         conversationRenderEpoch += 1;
         const container = document.getElementById("chat-messages");
@@ -2853,6 +2920,14 @@
         );
         const initial = container.querySelector(".initial-message");
         container.innerHTML = "";
+        if (initial && renderMemoryChoice(profile, initial)) {
+          container.appendChild(initial);
+          if (timeDisclaimer) container.appendChild(timeDisclaimer);
+          if (tradDisclaimer) container.appendChild(tradDisclaimer);
+          syncChatDisclaimers(profile);
+          container.scrollTop = 0;
+          return;
+        }
         if (timeDisclaimer) container.appendChild(timeDisclaimer);
         if (tradDisclaimer) container.appendChild(tradDisclaimer);
         if (initial) container.appendChild(initial);
@@ -2874,7 +2949,7 @@
           }
           const div = document.createElement("div");
           div.className = `message ${msg.role === "user" ? "user-message" : "bot-message"}`;
-          div.textContent = msg.content || "";
+          div.textContent = personalMemory.display(msg, profile.memory) || "";
           container.appendChild(div);
           if (msg.settingsAfter || msg.levelAfter) showReadingNotice(container, msg.settingsAfter || levelNotice(msg.levelAfter));
         });
@@ -4182,15 +4257,7 @@
       }
       renderProfileDropdown();
       const activeProfile = getActiveProfile();
-      if (
-        activeProfile &&
-        activeProfile.conversationHistory &&
-        activeProfile.conversationHistory.length > 0
-      ) {
-        renderConversation(activeProfile, { restore: true });
-      } else {
-        syncUnknownTimeDisclaimer(activeProfile);
-      }
+      renderConversation(activeProfile, { restore: true });
       // Show chart wheel for active profile on load if we have cached chart data
       if (activeProfile && activeProfile.birthChartData) {
         renderChartWheel(activeProfile.birthChartData);
@@ -4682,6 +4749,48 @@
         if (message) {
           const requestProfileId = getActiveProfileId();
           const seededProfile = profileById(requestProfileId);
+          if (personalMemory.needsChoice(seededProfile)) return;
+          const memoryAction = !fromChip && personalMemory.command(message);
+          if (memoryAction && !seededProfile) return;
+          if (memoryAction) {
+            let notice;
+            const epoch = conversationRenderEpoch;
+            try {
+              if (memoryAction.help) {
+                notice = "Try “Remember that I’m changing careers” or “Show my memories”.";
+              } else if (memoryAction.save) {
+                updateMemory(requestProfileId, m => personalMemory.change(m, null, memoryAction.save));
+                lastMemoryList = null;
+                notice = "I’ll remember that for " + seededProfile.name + (seededProfile.memoryMode === "session" ? " for this session." : " in this browser.");
+              } else if (memoryAction.number !== undefined) {
+                const item = lastMemoryList?.id === requestProfileId &&
+                  lastMemoryList.epoch === epoch && lastMemoryList.items[memoryAction.number - 1];
+                if (!item) throw Error("Ask “What do you remember about me?” first, then use the number shown.");
+                updateMemory(requestProfileId, m => personalMemory.change(m, item, memoryAction.replacement));
+                lastMemoryList = null;
+                notice = memoryAction.replacement ? "Memory updated." : "Memory removed. Earlier messages are unchanged.";
+              } else {
+                const all = personalMemory.entries(seededProfile.memory || {});
+                const items = memoryAction.search ? personalMemory.relevant(all, memoryAction.search) : all;
+                lastMemoryList = { id: requestProfileId, epoch, items };
+                notice = items.length ? "Memories for " + seededProfile.name + ":\n" +
+                  items.map((item, i) => (i + 1) + ". " + item.text).join("\n") + "\n\nTo make changes, type “Forget memory 1” or “Update memory 1: …”." :
+                  "No matching memories for " + seededProfile.name + ".";
+              }
+              messageInput.value = "";
+              resizeMessageInput();
+            } catch (error) { notice = error.message; }
+            if (getActiveProfileId() === requestProfileId && conversationRenderEpoch === epoch) {
+              const row = document.createElement("div");
+              chatMessages.querySelectorAll(".memory-recall").forEach(el => el.remove());
+              row.className = "message bot-message memory-recall";
+              row.style.whiteSpace = "pre-wrap";
+              row.textContent = notice;
+              chatMessages.appendChild(row);
+              ensureElementVisible(row, { smooth: true, duration: 300 });
+            }
+            return;
+          }
           const requestGeneration = invalidateProfileWrites(requestProfileId);
           const domEpochAtSend = conversationRenderEpoch;
           let requestChartKey = "";
@@ -4951,16 +5060,11 @@
                   message: message,
                   birthChart: sentChart,
                   chartSystem: profileChartSystem(profileForRequest),
-                  conversationHistory: conversationHistory.map(({ levelAfter, settingsAfter, ...turn }) => turn),
+                  conversationHistory: conversationHistory.map(({ levelAfter, settingsAfter, localMemoryId, ...turn }) => turn),
                   routingState:
                     (profileForRequest && profileForRequest.routingState) ||
                     null,
-                  profileMemory:
-                    profileForRequest &&
-                    profileForRequest.memory &&
-                    typeof profileForRequest.memory === "object"
-                      ? profileForRequest.memory
-                      : getDefaultProfileMemory(),
+                  profileMemory: { preferredMode: profileForRequest?.memory?.preferredMode || "beginner" },
                   chartSummary:
                     profileForRequest && profileForRequest.chartSummary
                       ? profileForRequest.chartSummary
@@ -4986,9 +5090,6 @@
                   data.routingState,
                   requestProfileId,
                 );
-              }
-              if (target.write && data.memoryUpdate) {
-                mergeMemoryUpdate(data.memoryUpdate, requestProfileId);
               }
               if (target.write && data.chartSummaryUpdate) {
                 saveActiveProfileChartSummary(
@@ -5075,11 +5176,8 @@
                 return;
               }
 
-              // Add the bot's response to the conversation history
-              conversationHistory.push({
-                role: "assistant",
-                content: data.response,
-              });
+              const replyTurn = { role: "assistant", content: data.response };
+              conversationHistory.push(replyTurn);
 
               if (pendingReadings.get(requestProfileId) === pending) pendingReadings.delete(requestProfileId);
               // Keep only the last 10 messages to maintain context without overwhelming
@@ -5091,6 +5189,8 @@
               saveActiveProfileConversation(
                 conversationHistory,
                 requestProfileId,
+                !fromChip && !data.isGibberish ? message : null,
+                !data.isFactual && !data.isGibberish && !data.usedLocalFallback ? message : null,
               );
 
               const followUps =
@@ -5132,7 +5232,7 @@
                   };
                 },
                 revealText: function () {
-                  return say(data.response);
+                  return say(personalMemory.display(replyTurn, profileById(requestProfileId)?.memory));
                 },
                 storeChips: function () {
                   saveActiveProfilePendingFollowUps(
@@ -5329,10 +5429,14 @@
         cancelPendingChipReveal();
         cancelOutgoingChatMotion();
         hideSpinner();
-        const patch = clearedConversationPatch();
-        saveActiveProfileConversation(patch.conversationHistory, id);
-        saveActiveProfileRoutingState(patch.routingState, id);
-        saveActiveProfilePendingFollowUps(patch.pendingFollowUps, id);
+        const profiles = getChartProfiles();
+        const index = profiles.findIndex(p => p.id === id);
+        if (index < 0) return;
+        profiles[index] = personalMemory.resetReading(profiles[index]);
+        setChartProfiles(profiles);
+        pendingReadings.delete(id);
+        lastMemoryList = null;
+        showClearNotice(profiles[index]);
         if (chatMessages) {
           chatMessages
             .querySelectorAll(".follow-up-suggestions")
@@ -6615,8 +6719,14 @@
         e.preventDefault();
         if (!getActiveProfile()) return;
         closeHeaderDropdown(document.getElementById("settings-dropdown"));
+        if (personalMemory.needsChoice(getActiveProfile())) {
+          chatMessages.querySelector(".memory-choices button")?.focus();
+          return;
+        }
         const confirmed = window.confirm(
-          "Are you sure you want to clear this chat? This only clears the conversation for the current profile.",
+          getActiveProfile().memoryMode === "remember"
+            ? "Clear the chat and start a fresh reading? Your birth chart and saved personal memories will remain."
+            : "Clear the chat and all session memories for this profile? Your birth chart will remain.",
         );
         if (!confirmed) return;
         resetActiveProfileConversation();
@@ -6626,6 +6736,9 @@
       // Logout handler (in Settings dropdown)
       logoutSettingsBtn.addEventListener("click", () => {
         closeHeaderDropdown(document.getElementById("settings-dropdown"));
+        if (getChartProfiles().some(p => personalMemory.entries(p.memory || {}).length) &&
+            !window.confirm("Logging out clears all profiles, conversations and saved memories in this browser. Log out?")) return;
+        sessionStorage.removeItem(SESSION_READING_KEY);
         localStorage.clear();
         window.location.href = "landing.html";
       });
@@ -6681,6 +6794,10 @@
        * @param {string} query - The question about the chart element
        */
       function queryChartElement(query) {
+        if (personalMemory.needsChoice(getActiveProfile())) {
+          chatMessages.querySelector(".memory-choices button")?.focus();
+          return;
+        }
         const messageInput = document.getElementById("message-input");
         if (messageInput) {
           messageInput.value = query;
