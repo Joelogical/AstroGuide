@@ -6,8 +6,8 @@ const personalMemory = require("../../frontend/personal_memory");
 
 module.exports = async function () {
   const html = fs.readFileSync(path.join(__dirname, "../../frontend/index.html"), "utf8");
-  const storage = { data: JSON.stringify([{id:"a", memoryMode:"remember", name:"Sample", memory:{preferredMode:"advanced"}},
-    {id:"b", memoryMode:"remember", name:"Taylor", memory:{userGoals:["Study music"]}}]) };
+  const storage = { data: JSON.stringify([{id:"a", memoryMode:"remember", shareForReadings:false, name:"Sample", memory:{preferredMode:"advanced"}},
+    {id:"b", memoryMode:"remember", shareForReadings:false, name:"Taylor", memory:{userGoals:["Study music"]}}]) };
   const read = () => JSON.parse(storage.data);
   let active = "a";
   function session() {
@@ -67,6 +67,17 @@ module.exports = async function () {
   assert.equal(updated.learned.at(-1).text, "I'm a designer now");
   assert.equal(auto(updated, "I'm no longer a designer.").learned.length, 3);
   assert.equal(auto(base, "I've been working as a nurse for five years.").learned[0].topic, "work");
+  const memory = auto(auto(base, "I work as a nurse. I have two kids. Most weekends you'll find me at the pottery studio."), "I'm married. I want to open a ceramics studio. My partner travels a lot for work.");
+  const legacy = {memoryMode:"remember", memory};
+  assert.equal(personalMemory.needsChoice(legacy), true);
+  const reading = personalMemory.resetReading({...legacy,shareForReadings:true});
+  assert.equal(reading.memory.learned.length,6);
+  const query = "How does my current job fit my Midheaven? Use what you know about my occupation.";
+  for (const p of [legacy,{...legacy,shareForReadings:false},{...reading,memoryMode:"session"}])
+    assert.deepEqual(personalMemory.readingContext(p,query),[]);
+  assert.deepEqual(personalMemory.readingContext(reading,query),["I work as a nurse"]);
+  assert.equal(personalMemory.readingContext(reading,"What do you recall about my family and my creative plans, and how do those fit together in my chart?").length,5);
+  assert.deepEqual(personalMemory.readingContext(reading,"Don't use memories about my work"),[]);
   const local = { role: "assistant", content: "Chart reading", localMemoryId: personalMemory.recall(updated, "What about my career?", []) };
   assert.match(personalMemory.display(local, updated), /designer/);
   assert.equal(personalMemory.display(local, shared), "Chart reading");
@@ -98,7 +109,7 @@ module.exports = async function () {
     memory: { preferredMode: "advanced", notes: ["private note"], learned: [{ text:"private detail" }],
       priorTopicsSummary: "private topic", lifeThemesDiscussed: ["private theme"] },
   };
-  const remembered = { ...profile, id: "remember-user", memoryMode: "remember" };
+  const remembered = { ...profile, id: "remember-user", memoryMode: "remember", shareForReadings:false };
   const { saved, sessions } = personalMemory.splitProfiles([profile, remembered]);
   assert.equal(personalMemory.needsChoice(profile), false);
   assert.equal(personalMemory.needsChoice(remembered), false);

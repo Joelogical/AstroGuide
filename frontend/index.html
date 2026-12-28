@@ -2499,7 +2499,7 @@
           const memory = profiles[idx].memory || getDefaultProfileMemory();
           profiles[idx].memory = personalMemory.learn(memory, learnedFrom);
         }
-        if (question) {
+        if (question && profiles[idx].shareForReadings !== true) {
           const reply = history.at(-1);
           const id = personalMemory.recall(profiles[idx].memory, question, history.slice(0, -1));
           if (id) reply.localMemoryId = id;
@@ -2862,14 +2862,14 @@
         if (!pending) return false;
         const detail = document.createElement("p");
         detail.className = "memory-info";
-        detail.textContent = "Choose “Remember me” to save chat and personal details in this browser. Choose “This session only” to keep them just for this tab. Your birth chart and preferences stay saved either way.";
+        detail.textContent = "Personalized readings save chat in this browser and send relevant saved details to the AI model for future readings. Browser only saves chat without sending saved memories separately. This session only keeps chat in this tab. Your chart and preferences stay saved either way.";
         if (profile.conversationHistory?.length || personalMemory.entries(profile.memory || {}).length) {
           detail.textContent += " Your choice also applies to existing chat and memories.";
         }
         initial.append(detail);
         const options = document.createElement("div");
         options.className = "memory-choices";
-        for (const [mode, label] of [["remember", "Remember me"], ["session", "This session only"]]) {
+        for (const [mode, label] of [["personalized", "Personalized readings"], ["remember", "Browser only"], ["session", "This session only"]]) {
           const button = document.createElement("button");
           button.type = "button";
           button.className = "follow-up-chip";
@@ -2880,7 +2880,8 @@
             const current = profiles.find(p => p.id === profile.id);
             if (!current) return;
             if (personalMemory.needsChoice(current)) {
-              current.memoryMode = mode;
+              current.shareForReadings = mode === "personalized";
+              current.memoryMode = current.shareForReadings ? "remember" : mode;
               try { setChartProfiles(profiles); }
               catch {
                 detail.textContent = "Couldn’t save your choice. Check browser storage and try again.";
@@ -5064,6 +5065,7 @@
                   routingState:
                     (profileForRequest && profileForRequest.routingState) ||
                     null,
+                  readingContext: personalMemory.readingContext(profileForRequest, message),
                   profileMemory: { preferredMode: profileForRequest?.memory?.preferredMode || "beginner" },
                   chartSummary:
                     profileForRequest && profileForRequest.chartSummary

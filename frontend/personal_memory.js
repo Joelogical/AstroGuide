@@ -1,4 +1,4 @@
-// Browser-only memory, separate from model-generated readings.
+// Browser-managed memory, separate from model-generated readings.
 const personalMemory = (() => {
   const normalize = value => String(value || "").trim().replace(/\s+/g, " ");
   function entries(mem = {}) {
@@ -56,7 +56,7 @@ const personalMemory = (() => {
   }
   // Search saved notes locally without sending them to the server.
   const topics = [
-    /\b(career|work|jobs?|business|profession|promotion|midheaven|mc|house 10|10th house)\b/i,
+    /\b(career|occupation|work|jobs?|business|profession|promotion|midheaven|mc|house 10|10th house)\b/i,
     /\b(love|dating|marriage|married|single|divorced|engaged|relationships?|partner|spouse|wife|husband|venus|house 7|7th house)\b/i,
     /\b(home|family|parents?|mother|father|children|kids|sons?|daughters?|parenting|house 4|4th house)\b/i,
     /\b(school|studying|education|learning|college|university|study|house 9|9th house)\b/i,
@@ -79,6 +79,8 @@ const personalMemory = (() => {
   }
   // Learn from the person's own statements, never from a generated reading or chip.
   const patterns = [
+    ["routine", "interest", /^(?:(?:most|every|on|each|usually on) (?:weekends?|weekdays?|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|evenings?|mornings?),? (?:you(?:'ll| will| can) (?:usually )?find me|i (?:usually |often )?(?:go|spend|practice|play|paint|teach|volunteer|take))|i (?:usually |often )?spend (?:my |most )?(?:weekends?|evenings?|mornings?|free time)) .+/i],
+    ["partnerSchedule", "relationship", /^my (?:partner|spouse|husband|wife) (?:travels|works|is away|commutes|is on the road)\b.+/i],
     ["career", "work", /^(?:i (?:now |currently )?work (?:as|in|for)|i(?:'ve| have) been working (?:as|in|for)|i(?:'m| am) (?:now )?(?:a|an)|i (?:run|own) (?:a|an)|my (?:job|profession|occupation) is) (.+)$/i],
     ["careerGoal", "work", /^i(?:'m| am) (?:considering|planning|thinking (?:of|about)|looking (?:for|to)|trying to|hoping to|changing|switching) .*(?:career|job|work|business|profession)|^i (?:want|plan|hope) to .*(?:career|job|work|business|profession)/i],
     ["study", "study", /^i(?:'m| am) (?:currently )?(?:studying|majoring in|learning|training to be) .+/i],
@@ -143,8 +145,22 @@ const personalMemory = (() => {
     if (!fact) return turn.content;
     return "You mentioned earlier, “" + fact.text + ".”\n\n" + turn.content;
   }
+  function readingContext(profile, message) {
+    if (profile?.memoryMode !== "remember" || profile.shareForReadings !== true ||
+        /\b(?:don't|don’t|do not|without|never) (?:use|share|include|refer|mention|using|sharing)\b/i.test(message)) return [];
+    const query = message.replace(/\b(?:recall|remember|occupation history|know|current|plans for)\b/gi, "");
+    const family = topics[2].test(query);
+    const creative = topics[5].test(query);
+    const candidates = entries(profile.memory).filter(e =>
+      ["learned","notes","userGoals"].includes(e.field) && e.text.length <= 135 &&
+      !privateText.test(e.text) && !/[\r\n]/.test(e.text) &&
+      !(e.topic === "relationship" && !family && !topics[1].test(query)));
+    const expanded = query + (family ? " relationship" : "") + (creative && recallTopics.goal.test(query) ? " goals" : "");
+    return [...new Set(relevant(candidates, expanded).map(e => e.text))];
+  }
   function needsChoice(profile) {
-    return !!profile && !["remember", "session"].includes(profile.memoryMode);
+    return !!profile && (!["remember", "session"].includes(profile.memoryMode) ||
+      (profile.memoryMode === "remember" && typeof profile.shareForReadings !== "boolean"));
   }
 
   function resetReading(profile) {
@@ -183,6 +199,6 @@ const personalMemory = (() => {
         memory: { ...data.memory, preferredMode: p.memory?.preferredMode || "beginner" } };
     });
   }
-  return { entries, change, command, relevant, learn, recall, display, needsChoice, resetReading, splitProfiles, restoreProfiles };
+  return { entries, change, command, relevant, learn, recall, display, readingContext, needsChoice, resetReading, splitProfiles, restoreProfiles };
 })();
 if (typeof module !== "undefined") module.exports = personalMemory;
