@@ -52,7 +52,7 @@ const {
   nextConversationState,
 } = require("./conversation_state");
 const { selectInterpretiveDepth } = require("./interpretive_depth");
-const { readingDirection, rememberTakeaway, refineReading } = require("./reading_continuity");
+const { connectionDirection, readingDirection, rememberTakeaway, refineReading } = require("./reading_continuity");
 const { aspectThread } = require("./aspect_thread");
 const { isGeneralAstrologyQuestion } = require("./general_question");
 const { createSemanticShadow } = require("./semantic_shadow");
@@ -63,7 +63,7 @@ const semanticShadow = createSemanticShadow({
 });
 const { buildAnalysisState } = require("./analysis_state");
 const { selectChartExploration, confirmChartExploration } = require("./chart_exploration");
-const { requestsBirthDetails } = require("./chart_reply_guard");
+const { requestsBirthDetails, unsupportedPair } = require("./chart_reply_guard");
 const { planContinuation, reviewContinuation } = require("./continuation_planner");
 const semanticContentPlanning = process.env.CONTINUATION_PLANNING_MODE === "semantic";
 const { readingResponseFormat, parseReadingResponse } = require("./reading_response");
@@ -1172,7 +1172,7 @@ app.post("/api/chat", (req, res) => {
       if (interpretiveDepth && interpretiveDepth.userNote) {
         userContent += "\n\n" + interpretiveDepth.userNote;
       }
-      const trackReading = !!(chartExploration || aspectMode || chartMode || topicMode);
+      const trackReading = !!(chartExploration || aspectMode || chartMode || topicMode || (details.length && birthChart?.planets && !isPredictionQuestion(message)));
       const repair = chartExploration?.phase === "repair" || interpretiveDepth?.turn === "clarify";
       if (trackReading) userContent += readingDirection({
         previous: activeRoutingState, thread, repair, advanced: advancedMode,
@@ -1181,7 +1181,7 @@ app.post("/api/chat", (req, res) => {
       const messages = buildGenerationMessages(
         systemContent + levelInstruction + chartInstruction + memoryInstruction,
         priorConversation,
-        withDetails(userContent),
+        withDetails(userContent) + (birthChart?.planets && !chartExploration ? connectionDirection(priorConversation, message, details) : ""),
       );
 
       stage = "before-openai";
@@ -1281,10 +1281,20 @@ app.post("/api/chat", (req, res) => {
       }
       if (readingReply && !chartExploration && !repair && !usedExternalResources &&
           interpretiveDepth?.turn !== "absent" && !interpretiveDepth?.unavailable &&
-          (aspectMode || chartMode) && !isPredictionQuestion(message)) {
+          (aspectMode || chartMode || (details.length && /\b(?:example|look like|different|specific|add|experiment|change)\b/i.test(message))) && !isPredictionQuestion(message)) {
         const edited = await refineReading({ client: openai, history: priorConversation,
-          previous: activeRoutingState, draft: readingReply, thread, message, advanced: advancedMode, depth: interpretiveDepth });
+          previous: activeRoutingState, draft: readingReply, thread, message, details, advanced: advancedMode, depth: interpretiveDepth });
         if (edited && !unavailableBodyReply(edited.reply, readingConfig)) readingReply = edited;
+      }
+      if (details.length && readingReply && !chartExploration && unsupportedPair(readingReply.reply, birthChart, builtArchitecture?.angleAspects)) {
+        const corrected = await openai.chat.completions.create({
+          model: createArgs.model, temperature: 0.25, max_tokens: 500,
+          response_format: readingResponseFormat(null),
+          messages: [...messages, { role: "user", content: "Use only explicitly listed chart factors. Omit additional aspects. Answer with a concrete application of the requested placement or aspect." }],
+        });
+        readingReply = parseReadingResponse(corrected.choices[0].message.content, null);
+        if (!readingReply || unsupportedPair(readingReply.reply, birthChart, builtArchitecture?.angleAspects))
+          return sendLocalChatFallback(res, fallbackPayloadFromReq(req));
       }
       let developedEvidenceIds = readingReply ? readingReply.developedEvidenceIds : [];
       let finalResponse = readingReply ? readingReply.reply : rawContent != null ? String(rawContent) : "";

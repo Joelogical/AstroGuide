@@ -78,6 +78,38 @@ module.exports = async function () {
   assert.deepEqual(personalMemory.readingContext(reading,query),["I work as a nurse"]);
   assert.equal(personalMemory.readingContext(reading,"What do you recall about my family and my creative plans, and how do those fit together in my chart?").length,5);
   assert.deepEqual(personalMemory.readingContext(reading,"Don't use memories about my work"),[]);
+  const {unsupportedPair} = require("../chart_reply_guard");
+  const natal = require("./fixtures").timedChart();
+  const {angleAspects} = require("../chart_architecture").ensureArchitecture(natal);
+  assert.equal(unsupportedPair("Venus conjunct the Midheaven",natal,angleAspects),false);
+  assert.equal(unsupportedPair("Venus square the Ascendant",natal,angleAspects),false);
+  assert.equal(unsupportedPair("Venus's opposition to the Ascendant and Midheaven",natal,angleAspects),true);
+  assert.equal(unsupportedPair("Mars squares the Moon. Moon opposite Sun.",natal),false);
+  const {isGeneralAstrologyQuestion} = require("../general_question");
+  assert.equal(isGeneralAstrologyQuestion({message:"I'm studying bookkeeping. What does Venus in the tenth add?"}),false);
+  assert.equal(isGeneralAstrologyQuestion({message:"I'm studying bookkeeping. What does Venus mean in general?"}),true);
+  assert.equal(isGeneralAstrologyQuestion({message:"Read Moon square Mars in that context. What would that look like?"}),false);
+  const { isFactualQuestion } = require("../factual_questions");
+  assert.equal(isFactualQuestion("What does Venus in the tenth add?"), false);
+  assert.equal(isFactualQuestion("Read Moon square Mars in that context. What would that look like on an ordinary Saturday?"), false);
+  assert.equal(isFactualQuestion("What sign is my Moon in?"), true);
+  const follow = {...reading, conversationHistory:[
+    {role:"user",content:"What about my family situation makes creative plans difficult?"},
+    {role:"assistant",content:"Your career may be important."},
+    {role:"user",content:"Read Moon square Mars in that context."},
+  ]};
+  const connected = personalMemory.readingContext(follow,"How is Sun square Mars different?");
+  assert.ok(connected.includes("I have two kids"));
+  assert.ok(connected.includes("I want to open a ceramics studio"));
+  assert.ok(!connected.includes("I work as a nurse"));
+  assert.deepEqual(personalMemory.readingContext(follow,"What does Venus mean on its own?"),[]);
+  assert.deepEqual(personalMemory.readingContext(follow,"I no longer work as a nurse. How does that change my career reading?"),[]);
+  assert.deepEqual(personalMemory.readingContext({...follow,shareForReadings:false},"Tell me more"),[]);
+  const {connectionDirection} = require("../reading_continuity");
+  const direction = connectionDirection(follow.conversationHistory, "Tell me more", connected);
+  assert.match(direction,/Your career may be important/);
+  assert.doesNotMatch(direction,/What about my family/);
+  assert.match(direction,/shared details/);
   const local = { role: "assistant", content: "Chart reading", localMemoryId: personalMemory.recall(updated, "What about my career?", []) };
   assert.match(personalMemory.display(local, updated), /designer/);
   assert.equal(personalMemory.display(local, shared), "Chart reading");

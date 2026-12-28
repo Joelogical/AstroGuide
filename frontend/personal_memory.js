@@ -148,14 +148,32 @@ const personalMemory = (() => {
   function readingContext(profile, message) {
     if (profile?.memoryMode !== "remember" || profile.shareForReadings !== true ||
         /\b(?:don't|don’t|do not|without|never) (?:use|share|include|refer|mention|using|sharing)\b/i.test(message)) return [];
-    const query = message.replace(/\b(?:recall|remember|occupation history|know|current|plans for)\b/gi, "");
+    const standalone = /\b(?:on its own|in isolation|standalone|by itself|new topic|unrelated|without personal context)\b/i;
+    if (standalone.test(message)) return [];
+    // Follow references through earlier user questions only. Stop at a topic boundary.
+    const follows = /\b(?:both of them|that (?:context|interpretation|pattern)|in context|different|another example|this up|what else|tell me more|go deeper|follow up|same situation|how (?:so|about that))\b/i;
+    const parts = [message];
+    for (const turn of (profile.conversationHistory || []).slice(-8).reverse()) {
+      if (turn.role !== "user" || turn.content === message) continue;
+      if (!follows.test(parts.at(-1)) || standalone.test(turn.content) ||
+          /\b(?:don't|do not|never) (?:use|share|remember|save)\b/i.test(turn.content)) break;
+      parts.push(turn.content);
+      if (parts.length === 4) break;
+    }
+    const query = parts.join(" ").replace(/\b(?:recall|remember|know|current|venus)\b/gi, "")
+      .replace(/\b(?:weekends?|saturdays?|sundays?|scheduling|childcare)\b/gi, "family hobby")
+      .replace(/\b(?:tenth|10th|midheaven)\b/gi, "career")
+      .replace(/\b(?:creative business|hobby into a business)\b/gi, "creativity business goals")
+      .replace(/\bcreative (?:plans|project)\b/gi, "creativity goals");
+    const correctingJob = /\bi (?:no longer work|(?:now )?work as|changed jobs)\b/i.test(message);
     const family = topics[2].test(query);
     const creative = topics[5].test(query);
     const candidates = entries(profile.memory).filter(e =>
       ["learned","notes","userGoals"].includes(e.field) && e.text.length <= 135 &&
       !privateText.test(e.text) && !/[\r\n]/.test(e.text) &&
+      !(correctingJob && e.topic === "work") &&
       !(e.topic === "relationship" && !family && !topics[1].test(query)));
-    const expanded = query + (family ? " relationship" : "") + (creative && recallTopics.goal.test(query) ? " goals" : "");
+    const expanded = query + (family ? " relationship" : "") + (creative ? " hobbies" : "");
     return [...new Set(relevant(candidates, expanded).map(e => e.text))];
   }
   function needsChoice(profile) {

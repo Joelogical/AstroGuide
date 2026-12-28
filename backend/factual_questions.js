@@ -10,6 +10,7 @@ function isInterpretiveQuestion(message) {
   // A placement named inside an invitation to interpret is not a sign lookup.
   // Keep direct requests such as "Tell me what sign Saturn is in" factual.
   if (/\b(?:tell me (?:more )?about|describe)\b/.test(text)) return true;
+  if (/\b(?:read (?:my |the )?(?:sun|moon|mercury|venus|mars|jupiter|saturn|uranus|neptune|pluto)|in (?:that|this) context|look like|play out|show up|what (?:does|would|could|can) .{1,90} (?:add|change|bring|suggest|reveal|contribute|indicate))\b/.test(text)) return true;
   if (/\bwhy\b/.test(text)) return true;
   if (/\bhow\b/.test(text) && !/\bhow many\b/.test(text)) return true;
   if (/\b(mean|means|meaning)\b/.test(text)) return true;

@@ -6,7 +6,7 @@ function isGeneralAstrologyQuestion(input) {
   if (!question || !concept) return false;
   // Explicit educational scope wins even during an active chart discussion.
   if (/\b(in astrology|in general|generally|as a concept|not (?:about )?my chart)\b/.test(text)) return true;
-  if (/\bmy\b/.test(text)) return false;
+  if (/\bmy\b|\bi(?:'m|’m| am| work| have| want| plan| study| feel| need| hope)\b|\b(?:in (?:that|this) context|for me|what would that look like)\b/.test(text)) return false;
   // A bare subject transition during a validated natal conversation is a
   // new natal subject. Keep standalone / planet-sign educational questions
   // general; do not infer natal context merely because a chart is loaded.
