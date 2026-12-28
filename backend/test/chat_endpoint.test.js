@@ -16,7 +16,7 @@ async function exercise() {
   let budgetMs;
   budgets.chatBudget = (model, res) => realBudget({ chat: { completions: {
     async create(args, options) {
-      if (args.messages[0].content.startsWith("Edit an astrology conversation")) {
+      if (args.messages[0].content.startsWith("Edit the draft")) {
         return { choices: [{ finish_reason: "stop", message: { content: "{}" } }] };
       }
       const result = await model.chat.completions.create(args, options);
@@ -44,6 +44,7 @@ async function exercise() {
     for (const [mode, status] of [["quota", 503], ["timeout", 504], ["rate-limit", 503], ["offline", 503], ["suggestions", 200], ["ok", 200]]) {
       let calls = 0;
       let sent;
+      const models = [];
       payload.chartSystem = mode === "suggestions" ? "traditional" : "modern";
       payload.birthChart.asteroids = { chiron: { sign: "Aries", degree: 10, house: 4 },
         ceres: { sign: "Leo", degree: 123, house: 8 } };
@@ -53,6 +54,7 @@ async function exercise() {
       const reply = "Your Moon speaks to emotional needs and how you connect with people.";
       client.chat.completions.create = async (args, options) => {
         calls++;
+        models.push(args.model);
         if (calls === 1) sent = args.messages;
         if (mode === "quota") throw Object.assign(Error("private"), {
           status: 429, error: { code: "insufficient_quota" },
@@ -70,6 +72,8 @@ async function exercise() {
       });
       const body = await res.json();
       assert.equal(res.status, status);
+      assert.equal(models[0], "gpt-5.4");
+      if (mode === "ok") assert.equal(models.at(-1), "gpt-5.4-mini");
       assert.ok(sent[0].content.includes("CURRENT CHART: " + payload.chartSystem));
       assert.equal(sent[0].content.includes("Chiron: Aries, house 4"), payload.chartSystem === "modern");
       assert.equal(sent[0].content.includes("Ceres: Leo"), false);

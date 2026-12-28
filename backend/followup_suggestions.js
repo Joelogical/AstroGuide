@@ -1,3 +1,4 @@
+const { EVERYDAY, completionSettings } = require("./chat_models");
 /**
  * LLM-generated follow-up prompts: chart-grounded, varied, non-repetitive.
  * The model sets tone and wording; we only constrain format and safety.
@@ -304,9 +305,7 @@ If you only have one good question, return one.`;
 
   try {
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
-      temperature: 0.95,
-      max_tokens: 280,
+      ...completionSettings(EVERYDAY, 280),
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: system },

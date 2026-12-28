@@ -1,3 +1,4 @@
+const { EVERYDAY, completionSettings } = require("./chat_models");
 /** Content planning only. Never changes intent, chart facts, or route ownership. */
 async function planContinuation({ client, plan, timeoutMs = 6000 }) {
   if (!plan || plan.phase !== "explore" || !plan.candidates?.length || !plan.insights?.length) return plan;
@@ -7,7 +8,7 @@ async function planContinuation({ client, plan, timeoutMs = 6000 }) {
   try {
     const deadline = new Promise(resolve => { timer = setTimeout(() => { controller.abort(); resolve(null); }, timeoutMs); });
     const request = Promise.resolve().then(() => client.chat.completions.create({
-      model: "gpt-4o-mini", temperature: 0.2, max_tokens: 320,
+      ...completionSettings(EVERYDAY, 320),
       response_format: { type: "json_schema", json_schema: { name: "continuation_content_plan", strict: true, schema: {
         type: "object", additionalProperties: false, required: ["evidenceId", "newAngle", "avoidRepeating"],
         properties: { evidenceId: { type: ["string", "null"], enum: [...plan.candidates.map(c => c.id), null] },
@@ -50,7 +51,7 @@ async function reviewContinuation({ client, plan, reply, timeoutMs = 8000 }) {
   const controller = new AbortController(); let timer;
   try {
     const request = Promise.resolve().then(() => client.chat.completions.create({
-      model: "gpt-4o", temperature: 0, max_tokens: 260,
+      ...completionSettings(EVERYDAY, 260),
       response_format: { type: "json_schema", json_schema: { name: "continuation_novelty_review", strict: true, schema: {
         type: "object", additionalProperties: false, required: ["repeatsConclusion", "reason", "revisionDirection"],
         properties: { repeatsConclusion: { type: "boolean" }, reason: { type: "string" }, revisionDirection: { type: "string" } },

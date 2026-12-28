@@ -1,4 +1,5 @@
 const tests = [
+  ["./chat_models.test", require("./chat_models.test")],
   ["./personal_memory.test", require("./personal_memory.test")],
   ["./reading_continuity.test", require("./reading_continuity.test")],
   ["./long_conversation.test", require("./long_conversation.test")],

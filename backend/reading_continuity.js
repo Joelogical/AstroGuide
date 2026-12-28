@@ -1,3 +1,4 @@
+const { EVERYDAY, completionSettings } = require("./chat_models");
 const { readingResponseFormat, parseReadingResponse } = require("./reading_response");
 const { requestsBirthDetails } = require("./chart_reply_guard");
 /** Short interpretive conclusions, never a record of facts about the person. */
@@ -109,7 +110,7 @@ function readingDirection({ previous, thread, repair, advanced, overview }) {
 
 // A short, independent editorial pass keeps the long chart prompt from
 // drowning out the reader's question. A failed edit never loses a reading.
-async function refineReading({ client, history, previous, draft, thread, message, advanced, depth, details = [] }) {
+async function refineReading({ client, model = EVERYDAY, history, previous, draft, thread, message, advanced, depth, details = [] }) {
   const prior = cleanTakeaways(previous?.takeaways);
   if ((!prior.length && !details.length) || !draft?.reply) return null;
   const recent = history.filter(t => t.role === "assistant").slice(-2).map(t => String(t.content).slice(0, 1600));
@@ -125,7 +126,7 @@ async function refineReading({ client, history, previous, draft, thread, message
   ];
   try {
     const generate = async corrections => client.chat.completions.create({
-      model: "gpt-4o", temperature: 0.55, max_tokens: 450,
+      ...completionSettings(model, 450),
       response_format: readingResponseFormat(null),
       messages: [{ role: "system", content: task.concat(corrections).join(" ") }, { role: "user",
         content: JSON.stringify({ prior, recent, details, question: message, assignedEvidence: assignment, draft: draft.reply }) }],

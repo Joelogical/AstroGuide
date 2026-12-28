@@ -17,6 +17,7 @@ const {
   formatBirthChartForChatGPT,
   generateSystemPrompt,
 } = require("./chatgpt_template");
+const { EVERYDAY, selectChatModel, completionSettings } = require("./chat_models");
 const modelClient = require("./openai_service");
 const { chatBudget } = require("./chat_budget");
 const {
@@ -756,7 +757,7 @@ app.post("/api/chat", (req, res) => {
           // Create response with ONLY the function result, NO chart data
           // DO NOT include conversation history for general questions
           const completion = await openai.chat.completions.create({
-            model: "gpt-4o",
+            ...completionSettings(EVERYDAY, 1000),
             messages: [
               {
                 role: "system",
@@ -783,8 +784,6 @@ app.post("/api/chat", (req, res) => {
                 content: `Here's what I have on this:\n\n${functionResult}\n\nI'll explain it in a clear, conversational way.`,
               },
             ],
-            temperature: 0.7,
-            max_tokens: 1000,
           });
 
           const completionPlainGeneral = JSON.parse(JSON.stringify(completion));
@@ -911,14 +910,10 @@ app.post("/api/chat", (req, res) => {
         const functions = getFunctionDefinitions();
         let completion;
         completion = await openai.chat.completions.create({
-          model: "gpt-4o",
+          ...completionSettings(EVERYDAY, 500),
           messages: messages,
           functions: functions,
           function_call: "auto",
-          temperature: 0.7,
-          max_tokens: 500, // Shorter for casual messages
-          presence_penalty: 0.1,
-          frequency_penalty: 0.0,
         });
 
         const finalResponse = completion.choices[0].message.content || "";
@@ -932,6 +927,7 @@ app.post("/api/chat", (req, res) => {
       }
 
       const route = loadedChartRoute;
+      const readingModel = selectChatModel(route, !!birthChart?.planets);
       const priorConversation = route.priorConversation;
       const questionForMode = route.questionForMode;
       const clickedAspect = route.clickedAspect;
@@ -1191,12 +1187,8 @@ app.post("/api/chat", (req, res) => {
       let chartSummaryUpdate = null;
 
       const createArgs = {
-        model: "gpt-4o",
-        messages: messages,
-        temperature: 0.7,
-        max_tokens: chartExploration && chartExploration.phase !== "overview" ? 400 : thesisMode ? 700 : chartAnalysisMode ? 1200 : 1000,
-        presence_penalty: 0.1,
-        frequency_penalty: 0.0,
+        ...completionSettings(readingModel, chartExploration && chartExploration.phase !== "overview" ? 400 : thesisMode ? 700 : chartAnalysisMode ? 1200 : 1000),
+        messages,
       };
       if (!thesisMode && !chartExploration) {
         createArgs.functions = functions;
@@ -1255,13 +1247,9 @@ app.post("/api/chat", (req, res) => {
         // Second call: now that we have real function results in the context,
         // force a plain natural-language response (no more tool calls).
         completion = await openai.chat.completions.create({
-          model: "gpt-4o",
+          ...completionSettings(readingModel, 1400),
           messages: messages,
-          temperature: 0.7,
-          max_tokens: 1400,
           ...(trackReading ? { response_format: createArgs.response_format } : {}),
-          presence_penalty: 0.1,
-          frequency_penalty: 0.0,
         });
       }
 
@@ -1282,13 +1270,13 @@ app.post("/api/chat", (req, res) => {
       if (readingReply && !chartExploration && !repair && !usedExternalResources &&
           interpretiveDepth?.turn !== "absent" && !interpretiveDepth?.unavailable &&
           (aspectMode || chartMode || details.length) && !isPredictionQuestion(message)) {
-        const edited = await refineReading({ client: openai, history: priorConversation,
+        const edited = await refineReading({ client: openai, model: readingModel, history: priorConversation,
           previous: activeRoutingState, draft: readingReply, thread, message, details, advanced: advancedMode, depth: interpretiveDepth });
         if (edited && !unavailableBodyReply(edited.reply, readingConfig)) readingReply = edited;
       }
       if (details.length && readingReply && !chartExploration && unsupportedPair(readingReply.reply, birthChart, builtArchitecture?.angleAspects)) {
         const corrected = await openai.chat.completions.create({
-          model: createArgs.model, temperature: 0.25, max_tokens: 500,
+          ...completionSettings(readingModel, 500),
           response_format: readingResponseFormat(null),
           messages: [...messages, { role: "user", content: "Use only explicitly listed chart factors. Omit additional aspects. Answer with a concrete application of the requested placement or aspect." }],
         });
@@ -1318,7 +1306,7 @@ app.post("/api/chat", (req, res) => {
                 ? { ...entry, content: entry.content.replace(rejectedDirective, alternate.directive) } : entry);
               res.set("X-AstroGuide-Content-Plan", "replanned");
             }
-            const revision = await openai.chat.completions.create({ model: "gpt-4o", temperature: 0.4, max_tokens: 400,
+            const revision = await openai.chat.completions.create({ ...completionSettings(readingModel, 400),
               messages: [...revisionMessages, { role: "assistant", content: finalResponse },
                 { role: "user", content: "[Revise the draft before replying. It repeats an earlier conclusion: " + review.reason +
                   ". Follow the latest assigned evidence and content plan in the system context. If no alternate evidence was assigned, explore this supported direction: " + review.revisionDirection +
