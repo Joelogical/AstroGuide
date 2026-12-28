@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { assumptionCheck, goalLanguage, readingFocus, rememberTakeaway, cleanTakeaways, refineReading } = require("../reading_continuity");
+const { readingDirection, connectionDirection, assumptionCheck, goalLanguage, readingFocus, rememberTakeaway, cleanTakeaways, refineReading } = require("../reading_continuity");
 const { isClarificationOrDisagreement } = require("../intent_router");
 const { parseReadingResponse } = require("../reading_response");
 module.exports = async function () {
@@ -29,8 +29,14 @@ module.exports = async function () {
   const previous = { takeaways: ["Acting on ideas quickly"] };
   const thread = { mode: "bridge", instruction: "Mercury sextile Mars, Venus square Mars" };
   const response = { reply: "Mercury and Mars may speed up a choice that Venus would rather take time over.", takeaway: "A fast choice can outrun affection." };
+  const directions = readingDirection({previous,thread}) + connectionDirection(history,"How is this different?",plans);
+  assert.doesNotMatch(directions, /\bimpulses?\b/i);
+  assert.ok(directions.includes(thread.instruction));
+  assert.ok(directions.includes(previous.takeaways[0]));
+  let editorInstructions;
   const check = async value => {
     const client = { chat: { completions: { async create(args) {
+      editorInstructions = args.messages[0].content;
       assert.ok(args.messages[1].content.includes(previous.takeaways[0]));
       if (value === null) throw Error("unavailable");
       return { choices: [{ message: { content: JSON.stringify(value) } }] };
@@ -38,6 +44,8 @@ module.exports = async function () {
     return refineReading({ client, history: [], previous, thread, draft: response, message: "Venus square Mars" });
   };
   assert.equal((await check(response)).reply, response.reply);
+  assert.doesNotMatch(editorInstructions, /\bimpulses?\b/i);
+  assert.ok(editorInstructions.includes(thread.instruction));
   for (const invalid of [null, {}, { ...response, reply: "Only Venus and Mars." },
     { ...response, reply: response.reply + " Also Jupiter." }, { ...response, takeaway: previous.takeaways[0] }]) {
     assert.equal(await check(invalid), null);
