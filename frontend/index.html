@@ -7,6 +7,18 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <meta name="theme-color" content="#090d17" />
+    <style>
+      html.restoring-observatory #main-container { opacity: 0; }
+    </style>
+    <script>
+      // Keep the initial Classic layout out of the first paint, but retain measurements.
+      if (location.hash === "#observatory" && matchMedia("(min-width:900px)").matches) {
+        document.documentElement.classList.add("restoring-observatory");
+        document.addEventListener("DOMContentLoaded", () => {
+          document.documentElement.classList.remove("restoring-observatory");
+        }, {once:true});
+      }
+    </script>
     <title>AstroGuide</title>
     <link rel="stylesheet" href="styles.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,6 +30,29 @@
     <script src="https://d3js.org/d3.v7.min.js"></script>
   </head>
   <body>
+    <div id="profile-notice" role="status" aria-atomic="true">
+      <span></span>
+      <svg aria-hidden="true" viewBox="-51 -51 102 102" width="76" height="76">
+        <g stroke="var(--text-secondary)" stroke-width="1.6" fill="none">
+          <circle r="49"/><circle r="27"/>
+        </g>
+        <g fill="currentColor" text-anchor="middle" dominant-baseline="central" font-family="Segoe UI Symbol, sans-serif" font-size="16">
+          <g transform="rotate(0)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9800;&#xfe0e;</text></g>
+          <g transform="rotate(30)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9801;&#xfe0e;</text></g>
+          <g transform="rotate(60)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9802;&#xfe0e;</text></g>
+          <g transform="rotate(90)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9803;&#xfe0e;</text></g>
+          <g transform="rotate(120)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9804;&#xfe0e;</text></g>
+          <g transform="rotate(150)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9805;&#xfe0e;</text></g>
+          <g transform="rotate(180)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9806;&#xfe0e;</text></g>
+          <g transform="rotate(210)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9807;&#xfe0e;</text></g>
+          <g transform="rotate(240)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9808;&#xfe0e;</text></g>
+          <g transform="rotate(270)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9809;&#xfe0e;</text></g>
+          <g transform="rotate(300)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9810;&#xfe0e;</text></g>
+          <g transform="rotate(330)"><path d="M0 -27V-49" transform="rotate(-15)" stroke="var(--accent)"/><text y="-38">&#9811;&#xfe0e;</text></g>
+        </g>
+        <path transform="scale(.55)" fill="#ffda96" d="M0 -26L4 -6 16 -16 6 -4 26 0 6 4 16 16 4 6 0 26 -4 6 -16 16 -6 4 -26 0 -6 -4 -16 -16 -4 -6Z"/>
+      </svg>
+    </div>
     <script>
       // Check if user data exists
       const userData = localStorage.getItem("userData");
@@ -121,13 +156,6 @@
               >
                 + Add profile
               </button>
-              <button
-                type="button"
-                id="clear-chat-dropdown-btn"
-                class="dropdown-action-btn"
-              >
-                Clear Chat
-              </button>
             </div>
             </div>
             <div class="settings-switcher">
@@ -142,27 +170,58 @@
                 ⚙
               </button>
               <div id="settings-dropdown" class="settings-dropdown">
-                <button
-                  type="button"
-                  id="settings-profile-preferences-btn"
-                  class="dropdown-action-btn"
-                >
-                  Profile preferences
-                </button>
-                <button
-                  type="button"
-                  id="view-raw-data-settings-btn"
-                  class="dropdown-action-btn"
-                >
-                  View Raw Data
-                </button>
-                <button
-                  type="button"
-                  id="logout-settings-btn"
-                  class="dropdown-action-btn"
-                >
-                  Log out
-                </button>
+                <button type="button" class="dropdown-action-btn" aria-expanded="false" aria-controls="chart-options">Chart settings</button>
+                <button type="button" class="dropdown-action-btn" aria-expanded="false" aria-controls="reading-options">Reading preferences</button>
+                <button type="button" class="dropdown-action-btn" aria-expanded="false" aria-controls="appearance-options">Appearance</button>
+                <button type="button" id="clear-chat-dropdown-btn" class="dropdown-action-btn">Clear chat</button>
+                <button type="button" id="logout-settings-btn" class="dropdown-action-btn">Log out</button>
+                <div id="settings-submenu" hidden>
+                  <button type="button" id="settings-back" aria-label="Back to settings"></button>
+                  <fieldset id="quick-preferences">
+                    <section id="chart-options">
+                    <div class="pref-group">
+                      <span id="system-label">Chart system</span>
+                      <div class="pref-slider" id="chart-system-toggle" role="group" aria-labelledby="system-label">
+                        <button type="button" id="chart-system-modern" data-system="modern">Modern</button>
+                        <button type="button" id="chart-system-traditional" data-system="traditional">Traditional</button>
+                      </div>
+                    </div>
+                    <div class="pref-group">
+                      <span id="house-label">House system</span>
+                      <div class="pref-slider" id="house-system-toggle" role="group" aria-labelledby="house-label">
+                        <button type="button" data-house="placidus">Placidus</button>
+                        <button type="button" data-house="equal">Equal</button>
+                      </div>
+                      <small id="house-time-note" hidden>Requires a known birth time</small>
+                    </div>
+                    <details id="asteroid-settings">
+                      <summary class="dropdown-action-btn">Asteroids <small id="asteroid-count"></small></summary>
+                      <div class="pref-options">
+                        <small id="asteroid-off" hidden>Switch to Modern to use asteroids.</small>
+                        <button type="button" id="asteroid-select-all">Select all</button>
+                        <label><input type="checkbox" id="asteroid-chiron" value="chiron">Chiron</label>
+                        <label><input type="checkbox" id="asteroid-ceres" value="ceres">Ceres</label>
+                        <label><input type="checkbox" id="asteroid-pallas" value="pallas">Pallas</label>
+                        <label><input type="checkbox" id="asteroid-juno" value="juno">Juno</label>
+                        <label><input type="checkbox" id="asteroid-vesta" value="vesta">Vesta</label>
+                      </div>
+                    </details>
+                    </section>
+                    <section id="reading-options" hidden>
+                    <div class="pref-group">
+                      <span id="level-label">Astrology level</span>
+                      <div class="pref-slider" id="profile-memory-mode" role="group" aria-labelledby="level-label">
+                        <button type="button" data-level="beginner">Beginner</button>
+                        <button type="button" data-level="advanced">Advanced</button>
+                      </div>
+                    </div>
+                    </section>
+                  </fieldset>
+                  <div id="preference-status" role="status"></div>
+                  <section id="appearance-options" hidden>
+                    <button type="button" class="dropdown-action-btn" id="try-observatory">Try Observatory</button>
+                  </section>
+                </div>
               </div>
             </div>
           </div>
@@ -203,74 +262,13 @@
                 <input
                   type="text"
                   id="profile-birth-place"
-                  placeholder="City, Country"
+                  placeholder="City, state or country"
+                  autocomplete="off" role="combobox" aria-autocomplete="list"
+                  aria-expanded="false" aria-controls="birthplace-options"
                   required
                 />
-              </div>
-              <div class="form-group">
-                <div class="asteroid-label-row">
-                  <label>Asteroids (optional)</label>
-                  <button
-                    type="button"
-                    id="asteroid-select-all"
-                    class="asteroid-select-all"
-                  >
-                    Select all
-                  </button>
-                </div>
-                <p class="asteroid-hint">
-                  Add any you want on the wheel and in readings.
-                </p>
-                <div class="asteroid-options">
-                  <div class="preference-checkbox">
-                    <input type="checkbox" id="asteroid-chiron" value="chiron" />
-                    <label for="asteroid-chiron">Chiron</label>
-                  </div>
-                  <div class="preference-checkbox">
-                    <input type="checkbox" id="asteroid-ceres" value="ceres" />
-                    <label for="asteroid-ceres">Ceres</label>
-                  </div>
-                  <div class="preference-checkbox">
-                    <input type="checkbox" id="asteroid-pallas" value="pallas" />
-                    <label for="asteroid-pallas">Pallas</label>
-                  </div>
-                  <div class="preference-checkbox">
-                    <input type="checkbox" id="asteroid-juno" value="juno" />
-                    <label for="asteroid-juno">Juno</label>
-                  </div>
-                  <div class="preference-checkbox">
-                    <input type="checkbox" id="asteroid-vesta" value="vesta" />
-                    <label for="asteroid-vesta">Vesta</label>
-                  </div>
-                </div>
-              </div>
-              <div class="form-group">
-                <label>Chart system</label>
-                <p class="asteroid-hint">
-                  New charts start modern. Traditional uses only the Sun,
-                  Moon, and five visible planets, with classical rulerships.
-                </p>
-                <div class="chart-system-toggle" id="chart-system-toggle">
-                  <button
-                    type="button"
-                    class="chart-system-btn is-active"
-                    data-system="modern"
-                    id="chart-system-modern"
-                  >
-                    Modern
-                  </button>
-                  <button
-                    type="button"
-                    class="chart-system-btn"
-                    data-system="traditional"
-                    id="chart-system-traditional"
-                  >
-                    Traditional
-                  </button>
-                  <p class="chart-system-hint" id="chart-system-hint">
-                    Sun through Pluto, plus any asteroids you enabled.
-                  </p>
-                </div>
+                <div id="birthplace-options" role="listbox" aria-label="Matching birthplaces" hidden></div>
+                <small class="place-source">City suggestions from <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></small>
               </div>
               <div class="modal-actions">
                 <button
@@ -291,61 +289,7 @@
             </form>
           </div>
         </div>
-        <!-- Profile preferences modal (memory: mode, sensitivity) -->
-        <div id="profile-preferences-modal" class="modal hidden">
-          <div class="modal-content">
-            <h3>Profile preferences</h3>
-            <p style="color: var(--text-muted); font-size: 0.85em; margin: 0 0 14px 0">
-              So the chat feels continuous and knows your preferences.
-            </p>
-            <div class="form-group">
-              <label for="profile-memory-mode">Astrology level</label>
-              <select id="profile-memory-mode" class="profile-memory-select">
-                <option value="beginner">
-                  Beginner – plain language, avoid jargon
-                </option>
-                <option value="advanced">
-                  Advanced – expert analysis, assumed knowledge
-                </option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Sensitivity (optional)</label>
-              <div class="preference-checkbox">
-                <input
-                  type="checkbox"
-                  id="pref-softer"
-                  value="softer language"
-                />
-                <label for="pref-softer">Softer language</label>
-              </div>
-              <div class="preference-checkbox">
-                <input
-                  type="checkbox"
-                  id="pref-strengths"
-                  value="focus on strengths"
-                />
-                <label for="pref-strengths">Focus on strengths</label>
-              </div>
-            </div>
-            <div class="modal-actions">
-              <button
-                type="button"
-                id="profile-preferences-cancel"
-                class="btn-secondary"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                id="profile-preferences-save"
-                class="btn-primary"
-              >
-                Save
-              </button>
-            </div>
-          </div>
-        </div>
+        <!-- Profile preferences modal: chart configuration and reading preferences -->
         <div class="chat-messages" id="chat-messages">
           <div
             class="message chat-disclaimer unknown-time-disclaimer"
@@ -382,7 +326,7 @@
           <textarea
             id="message-input"
             rows="1"
-            placeholder="Type your message here..."
+            placeholder="Message…" aria-label="Type your message"
           ></textarea>
           <button id="send-button">Send</button>
         </div>
@@ -488,6 +432,19 @@
         margin-bottom: 0;
         scrollbar-width: auto;
         scrollbar-color: var(--scrollbar-thumb) var(--surface);
+      }
+      .reading-level-notice {
+        width: fit-content;
+        max-width: 92%;
+        margin: 14px auto;
+        padding: 7px 14px;
+        color: var(--text);
+        background: var(--surface-raised, var(--surface));
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        text-align: center;
+        font-size: 13px;
+        line-height: 1.5;
       }
       #chat-messages::-webkit-scrollbar {
         width: 12px;
@@ -596,6 +553,20 @@
         background: var(--surface-raised);
         color: var(--text);
         border: 1px solid var(--accent);
+      }
+      .initial-message .memory-info {font-size:0.9rem;line-height:1.55;color:var(--text-secondary);margin:10px 0 14px}
+      .memory-choices {display:flex;gap:8px;flex-wrap:wrap}
+      .memory-choices .follow-up-chip {margin:0;width:auto;opacity:1}
+      #clear-reading-notice {
+        position:fixed;top:12%;left:50%;transform:translateX(-50%);z-index:9999;
+        width:max-content;max-width:min(90vw,360px);border:1px solid var(--border);
+        background:var(--surface-raised);color:var(--text);font:14px/1.5 "Segoe UI",sans-serif;
+        padding:13px 18px;border-radius:16px;text-align:center;box-shadow:0 10px 36px #0005;
+        pointer-events:none;
+      }
+      @media(prefers-reduced-motion:no-preference) {
+        #clear-reading-notice:not([hidden]) {animation:clear-notice 3.3s ease both}
+        @keyframes clear-notice {0%,100%{opacity:0} 6%,92%{opacity:1}}
       }
       .bot-message.initial-message {
         white-space: normal;
@@ -775,7 +746,8 @@
         border-radius: 0;
       }
       #message-input {
-        flex: 1;
+        flex: 0 1 10rem;
+        margin-left: auto;
         min-width: 0;
         padding: 10px 14px;
         border-radius: 4px;
@@ -794,6 +766,15 @@
         field-sizing: content;
         min-height: 42px;
         max-height: min(40vh, 280px);
+      }
+      #message-input:focus,
+      #message-input:not(:placeholder-shown) {
+        flex-grow: 1;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #message-input {
+          transition: flex-grow 440ms cubic-bezier(.22, .85, .3, 1), border-color 180ms ease;
+        }
       }
       #message-input::placeholder {
         color: var(--text-muted);
@@ -1308,6 +1289,8 @@
           transform: scale(1);
         }
       }
+      .chat-messages.chart-wheel-fade-in,
+      .house-switch-panel.chart-wheel-fade-in,
       .chart-wheel-container svg.chart-wheel-fade-in {
         transform-origin: center center;
         animation: chart-wheel-fade-in 2.6s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -1326,12 +1309,22 @@
           transform: scale(0.9);
         }
       }
+      .chat-messages.chart-wheel-fade-out,
+      .house-switch-panel.chart-wheel-fade-out,
       .chart-wheel-container svg.chart-wheel-fade-out {
         transform-origin: center center;
         animation: chart-wheel-fade-out 1.7s cubic-bezier(0.4, 0, 1, 1) forwards;
         pointer-events: none;
       }
+      .chat-messages.chart-wheel-fade-out,
+      .chat-messages.chart-wheel-fade-in {
+        animation-delay: 180ms;
+      }
       @media (prefers-reduced-motion: reduce) {
+        .chat-messages.chart-wheel-fade-in,
+        .chat-messages.chart-wheel-fade-out,
+        .house-switch-panel.chart-wheel-fade-in,
+        .house-switch-panel.chart-wheel-fade-out,
         .chart-wheel-container svg.chart-wheel-fade-in,
         .chart-wheel-container svg.chart-wheel-fade-out {
           animation: none;
@@ -1581,7 +1574,6 @@
       /* Interactive chart elements - hover effects */
       .chart-wheel-container svg .planet-group,
       .chart-wheel-container svg .house-group,
-      .chart-wheel-container svg .sign-group,
       .chart-wheel-container svg .ac-group,
       .chart-wheel-container svg .mc-group,
       .chart-wheel-container svg .dc-group,
@@ -1608,7 +1600,15 @@
         font-variant-emoji: none;
         font-weight: normal;
       }
-      .chart-wheel-container svg .sign-group:hover,
+      /* Keep the hit circle fixed and lift the glyph along the screen Y axis. */
+      .chart-wheel-container svg .sign-group:hover text {
+        transform: translateY(-2px);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .chart-wheel-container svg .sign-group text {
+          transition: transform 0.2s ease, font-size 0.2s ease, fill 0.2s ease;
+        }
+      }
       .chart-wheel-container svg .ac-group:hover,
       .chart-wheel-container svg .mc-group:hover,
       .chart-wheel-container svg .dc-group:hover,
@@ -1739,9 +1739,6 @@
         color: var(--text);
         font-size: 0.95em;
       }
-      .profile-item-row:hover {
-        background: color-mix(in srgb, var(--text) 8%, var(--surface-raised));
-      }
       .profile-item-name {
         flex: 1;
         text-align: left;
@@ -1789,9 +1786,6 @@
         cursor: pointer;
         font-size: 0.9em;
       }
-      .add-profile-btn:hover {
-        background: color-mix(in srgb, var(--text) 8%, var(--surface-raised));
-      }
       .dropdown-action-btn {
         display: block;
         width: 100%;
@@ -1805,8 +1799,24 @@
         font-size: 0.9em;
         text-align: left;
       }
-      .dropdown-action-btn:hover {
-        background: color-mix(in srgb, var(--text) 8%, var(--surface-raised));
+      :is(.settings-dropdown, .profile-dropdown)::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto;
+        height: var(--row-height, 0px);
+        transform: translateY(var(--row-top, 0px));
+        background: color-mix(in srgb, var(--text) 18%, var(--surface-raised));
+        pointer-events: none;
+        z-index: -1;
+        opacity: 0;
+      }
+      :is(.settings-dropdown, .profile-dropdown).tracking-option::before { opacity: 1; }
+      @media (prefers-reduced-motion: no-preference) {
+        :is(.settings-dropdown, .profile-dropdown)::before { transition: opacity 180ms ease; }
+        :is(.settings-dropdown, .profile-dropdown).tracking-option::before {
+          transition: transform 250ms cubic-bezier(.22, 1, .36, 1),
+                      height 250ms ease, opacity 150ms ease;
+        }
       }
       .settings-switcher {
         position: relative;
@@ -1838,7 +1848,19 @@
       .settings-dropdown {
         right: 0;
         left: auto;
-        transform-origin: top right;
+        transform-origin: var(--gear-x, calc(100% - 17px)) var(--gear-y, -17px);
+        transform: scale(0.04);
+        transition: transform 180ms ease-in, opacity 140ms ease-in, visibility 180ms;
+      }
+      .settings-dropdown.is-open {
+        transform: scale(1);
+        transition: transform 260ms cubic-bezier(.22, 1, .36, 1), opacity 130ms ease-out;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .settings-dropdown, .settings-dropdown.is-open {
+          transition: none;
+          transform: none;
+        }
       }
       .settings-dropdown .dropdown-action-btn {
         border-top: 1px solid var(--border);
@@ -1936,9 +1958,113 @@
         max-width: 400px;
         width: 90%;
       }
+      #add-profile-modal .modal-content { max-height: 94dvh; overflow-y: auto; }
+      #birthplace-options {
+        position: fixed;
+        z-index: 9999;
+        box-sizing: border-box;
+        box-shadow: 0 6px 20px #0005;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        border-radius: 9px;
+        border: 1px solid var(--border);
+        max-height: 110px;
+        overflow-y: auto;
+        background: var(--surface-raised);
+        color: var(--text);
+      }
+      #birthplace-options [role="option"] {
+        padding: 8px 10px;
+        line-height: 20px;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      #birthplace-options [role="option"]:hover,
+      #birthplace-options [aria-selected="true"] { background: #9980ff38; }
+      .place-source { display: block; font-size: 11px; margin-top: 5px; color: var(--text); opacity: .8; }
+      .place-source a { color: inherit; }
       .modal-content h3 {
         margin: 0 0 16px 0;
         color: var(--text);
+      }
+      #settings-dropdown {width:222px;max-width:calc(100vw - 42px);border-radius:12px}
+      #settings-dropdown > button[aria-controls] {display:flex;align-items:center;justify-content:space-between;border:0}
+      #settings-dropdown > button[aria-controls]::after, #settings-back::before {
+        content:"";width:6px;height:6px;border:solid currentColor;border-width:1px 1px 0 0;
+        transform:rotate(45deg);margin-right:3px;
+      }
+      #settings-dropdown > button[aria-expanded=true] {color:var(--accent)}
+      #settings-submenu {
+        position:absolute;right:calc(100% + 7px);top:var(--submenu-top,0px);
+        width:min(306px,calc(100vw - 44px));padding:6px 0 8px;
+        max-height:calc(100dvh - 94px - var(--submenu-top,0px));overflow:auto;
+        overscroll-behavior:contain;scrollbar-width:thin;background:var(--surface-raised);
+        border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 32px #0004;
+        transform-origin:top right;text-align:left;
+      }
+      #settings-back {
+        display:flex;align-items:center;gap:8px;padding:10px 17px;width:100%;
+        border:0;border-bottom:1px solid var(--border);background:none;color:var(--text);
+        font:600 15px "Segoe UI",sans-serif;cursor:pointer;
+      }
+      #settings-back::before {transform:rotate(-135deg)}
+      #settings-submenu .dropdown-action-btn {border:0}
+      #settings-submenu :is(#settings-back,summary,#try-observatory):hover {background:color-mix(in srgb,var(--text) 9%,transparent)}
+      #settings-dropdown [hidden] {display:none}
+      @media(max-width:899px) {
+        #settings-dropdown > button[aria-controls="appearance-options"] {display:none}
+      }
+      @media(max-width:600px), (max-height:450px) {
+        #settings-dropdown {max-height:calc(100dvh - 90px);overflow:auto}
+        #settings-dropdown:has(#settings-submenu:not([hidden])) {width:min(306px,calc(100vw - 44px));padding:0}
+        #settings-dropdown:has(#settings-submenu:not([hidden])) > button {display:none}
+        #settings-submenu {position:static;width:100%;border:0;max-height:calc(100dvh - 96px)}
+      }
+      @media(prefers-reduced-motion:no-preference) {
+        #settings-submenu {animation:submenu-in 240ms cubic-bezier(.22,1,.36,1)}
+      }
+      @keyframes submenu-in {from {opacity:0;transform:scale(.94) translateX(8px)}}
+      #quick-preferences { padding: 0; border: none; margin: 0; min-width: 0; }
+      #quick-preferences .dropdown-action-btn {
+        padding: 10px 17px;
+        font: 400 14px/1.35 "Segoe UI",sans-serif;
+        border: 0;
+      }
+      .pref-group { margin: 10px 16px 14px; }
+      .pref-group > span { display:block; margin: 0 0 6px 2px; font-size: 13px; font-weight: 600; color:var(--text); }
+      .pref-slider {
+        display:flex; position:relative; padding:3px; border:1px solid var(--border);
+        border-radius:24px; background:var(--bg); isolation:isolate;
+      }
+      .pref-slider::before {
+        content:""; position:absolute; inset:3px auto 3px 3px; width:calc((100% - 6px)/2);
+        border-radius:20px; background:#c4cbd5; pointer-events:none;
+      }
+      .pref-slider.second::before { transform: translateX(100%); }
+      .pref-slider button {
+        position:relative; flex:1 1 0; border:0; background:none; color:var(--text);
+        padding:7px 0; border-radius:20px; font:500 13px/1.3 "Segoe UI",sans-serif; cursor:pointer;
+      }
+      .pref-slider button[aria-pressed=true] {color:#091127; font-weight:600}
+      .pref-slider.unavailable::before { display:none; }
+      #quick-preferences :disabled:not(fieldset) {opacity:.5;cursor:default}
+      #quick-preferences summary {display:flex; align-items:center; cursor:pointer; list-style:none; color:var(--text)}
+      #quick-preferences summary::-webkit-details-marker { display:none }
+      #quick-preferences summary::after {content:"";width:6px;height:6px;border:solid currentColor;border-width:1px 1px 0 0;transform:rotate(45deg);margin:0 4px 0 12px}
+      #quick-preferences details[open] summary::after {transform:rotate(135deg)}
+      #quick-preferences small, #preference-status {color:var(--text-secondary);font:400 12px/1.5 "Segoe UI",sans-serif}
+      #quick-preferences summary small { margin-left:auto }
+      .pref-options {margin:0 12px 8px; padding:6px 10px; background:var(--bg); border-radius:12px}
+      .pref-options label {display:flex;align-items:center;gap:8px;min-height:33px;cursor:pointer;font:400 13px "Segoe UI",sans-serif;color:var(--text)}
+      .pref-options input {order:1; margin-left:auto; width:16px;height:16px;accent-color:#b9c8df;cursor:pointer}
+      .pref-options svg {height:18px;width:18px}
+      #asteroid-select-all {display:block; margin-left:auto; background:none;cursor:pointer;border:0;color:var(--text);font-size:12px;padding:5px}
+      #asteroid-select-all:disabled {display:none}
+      #preference-status:not(:empty) {padding:5px 16px 10px}
+      @media (prefers-reduced-motion:no-preference) {
+        .pref-slider::before {transition:transform 450ms cubic-bezier(.22,1,.36,1)}
+        .pref-slider button {transition:color 240ms ease}
+        #quick-preferences summary::after {transition:transform 220ms ease}
       }
       .modal-content .form-group {
         margin-bottom: 14px;
@@ -1981,19 +2107,6 @@
       }
       .btn-primary:hover {
         background: var(--accent-hover);
-      }
-      .raw-data-display {
-        background: var(--input-bg);
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        padding: 16px;
-        margin: 10px;
-        max-height: 500px;
-        overflow-y: auto;
-        font-family: "Courier New", monospace;
-        font-size: 12px;
-        white-space: pre-wrap;
-        word-wrap: break-word;
       }
       .spinner-container {
         display: flex;
@@ -2066,9 +2179,50 @@
         }
       }
 
+      #profile-notice {
+        position: fixed;
+        z-index: 10000;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        width: 184px;
+        max-width: 94vw;
+        min-height: 156px;
+        box-sizing: border-box;
+        padding: 19px 8px 23px;
+        text-align: center;
+        overflow-wrap: anywhere;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: var(--surface-raised);
+        color: var(--text);
+        font: 600 16px/20px "Segoe UI", sans-serif;
+        box-shadow: 0 12px 48px #0008, 0 0 0 100vmax #090d174d;
+        pointer-events: none;
+        opacity: 0;
+      }
+      #profile-notice.is-visible { opacity: 1; }
+      #profile-notice svg { flex: none; }
+      @media (prefers-reduced-motion: no-preference) {
+        #profile-notice { transition: opacity 120ms ease-out; }
+        #profile-notice:has(span:not(:empty)) svg {
+          animation: profile-spin 6s linear infinite;
+        }
+        @keyframes profile-spin { to { transform: rotate(360deg); } }
+      }
     </style>
+    <link rel="stylesheet" href="observatory.css" />
 
+    <div id="clear-reading-notice" hidden role="status" aria-live="polite"></div>
+    <script src="personal_memory.js"></script>
     <script src="profile_lifecycle.js"></script>
+    <script src="birthplace.js"></script>
+    <script src="fine-positions.js"></script>
+    <script src="wheel_selection.js"></script>
     <script>
       const LAYOUT_STORAGE_KEY = "astroguideWorkspaceLayout";
       function workspaceLayoutMode() {
@@ -2204,25 +2358,41 @@
       const clearDropdownBtn = document.getElementById(
         "clear-chat-dropdown-btn",
       );
-      const viewRawDataSettingsBtn = document.getElementById(
-        "view-raw-data-settings-btn",
-      );
 
       // ---------- Profile storage (switch between charts) ----------
       const PROFILE_STORAGE_KEY = "chartProfiles";
       const ACTIVE_PROFILE_KEY = "activeProfileId";
+      const SESSION_READING_KEY = "astroguideSessionReadings";
 
       function getChartProfiles() {
         try {
           const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
-          return raw ? JSON.parse(raw) : [];
+          let sessions = [];
+          try { sessions = JSON.parse(sessionStorage.getItem(SESSION_READING_KEY) || "[]"); }
+          catch { /* Never fall back to saving session readings on disk. */ }
+          const profiles = personalMemory.restoreProfiles(raw ? JSON.parse(raw) : [], sessions);
+          // Discard the retired preference without touching saved conversations.
+          let migrated = false;
+          for (const profile of profiles) {
+            if (profile?.memory && Object.hasOwn(profile.memory, "sensitivityFlags")) {
+              delete profile.memory.sensitivityFlags;
+              migrated = true;
+            }
+          }
+          if (migrated) {
+            try { setChartProfiles(profiles); } catch { /* Still use cleaned profiles in memory. */ }
+          }
+          return profiles;
         } catch (e) {
           return [];
         }
       }
 
       function setChartProfiles(profiles) {
-        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profiles));
+        const { saved, sessions } = personalMemory.splitProfiles(profiles);
+        if (sessions.length) sessionStorage.setItem(SESSION_READING_KEY, JSON.stringify(sessions));
+        else sessionStorage.removeItem(SESSION_READING_KEY);
+        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(saved));
       }
 
       function getActiveProfileId() {
@@ -2320,11 +2490,20 @@
         setChartProfiles(profiles);
       }
 
-      function saveActiveProfileConversation(history, profileId) {
+      function saveActiveProfileConversation(history, profileId, learnedFrom, question) {
         const profiles = getChartProfiles();
         const id = profileId || getActiveProfileId();
         const idx = profiles.findIndex((x) => x.id === id);
         if (idx === -1) return;
+        if (learnedFrom) {
+          const memory = profiles[idx].memory || getDefaultProfileMemory();
+          profiles[idx].memory = personalMemory.learn(memory, learnedFrom);
+        }
+        if (question && profiles[idx].shareForReadings !== true) {
+          const reply = history.at(-1);
+          const id = personalMemory.recall(profiles[idx].memory, question, history.slice(0, -1));
+          if (id) reply.localMemoryId = id;
+        }
         profiles[idx].conversationHistory = history;
         setChartProfiles(profiles);
       }
@@ -2383,7 +2562,6 @@
           preferredMode: "beginner",
           lifeThemesDiscussed: [],
           userGoals: [],
-          sensitivityFlags: [],
           priorTopicsSummary: "",
         };
       }
@@ -2403,50 +2581,15 @@
         return p.memory;
       }
 
-      function mergeMemoryUpdate(update, profileId) {
-        if (!update || typeof update !== "object") return;
+      let lastMemoryList = null;
+      function updateMemory(id, transform) {
         const profiles = getChartProfiles();
-        const id = profileId || getActiveProfileId();
-        const idx = profiles.findIndex((x) => x.id === id);
-        if (idx === -1) return;
-        const mem = profiles[idx].memory || getDefaultProfileMemory();
-        if (
-          Array.isArray(update.lifeThemesDiscussed) &&
-          update.lifeThemesDiscussed.length > 0
-        ) {
-          mem.lifeThemesDiscussed = [
-            ...new Set([
-              ...(mem.lifeThemesDiscussed || []),
-              ...update.lifeThemesDiscussed,
-            ]),
-          ].slice(-20);
-        }
-        if (Array.isArray(update.userGoals) && update.userGoals.length > 0) {
-          mem.userGoals = [
-            ...new Set([...(mem.userGoals || []), ...update.userGoals]),
-          ].slice(-15);
-        }
-        if (
-          Array.isArray(update.sensitivityFlags) &&
-          update.sensitivityFlags.length > 0
-        ) {
-          mem.sensitivityFlags = [
-            ...new Set([
-              ...(mem.sensitivityFlags || []),
-              ...update.sensitivityFlags,
-            ]),
-          ].slice(-10);
-        }
-        if (
-          update.priorTopicsSummary &&
-          String(update.priorTopicsSummary).trim()
-        ) {
-          mem.priorTopicsSummary = String(update.priorTopicsSummary)
-            .trim()
-            .slice(0, 500);
-        }
-        profiles[idx].memory = mem;
-        setChartProfiles(profiles);
+        const owner = profiles.find(p => p.id === id);
+        if (!owner || id !== getActiveProfileId()) throw Error("Select the current profile and try again.");
+        owner.memory = transform(owner.memory || getDefaultProfileMemory());
+        try { setChartProfiles(profiles); }
+        catch { throw Error("Could not save on this device. Check browser storage."); }
+        return owner;
       }
 
       function migrateFromLegacyProfiles() {
@@ -2480,7 +2623,6 @@
             preferredMode: "beginner",
             lifeThemesDiscussed: [],
             userGoals: [],
-            sensitivityFlags: [],
             priorTopicsSummary: "",
           },
         };
@@ -2556,6 +2698,7 @@
           : "";
         document.getElementById("profile-birth-place").value =
           profile.birthPlace || "";
+        window.birthplacePicker?.reset(profile.birthLocation);
         setAsteroidCheckboxes(selectedAsteroidsFromProfile(profile));
         setFormChartSystem(profileChartSystem(profile));
         document.getElementById("add-profile-modal").classList.remove("hidden");
@@ -2586,14 +2729,21 @@
       }
       function closeHeaderDropdown(dd) {
         if (!dd) return;
-        dd.classList.remove("is-open");
+        if (dd.id === "settings-dropdown" && dd.classList.contains("is-open")) closeSubmenu();
+        dd.classList.remove("is-open", "tracking-option");
         const btn = headerDropdownButton(dd);
         if (btn) btn.setAttribute("aria-expanded", "false");
       }
       function openHeaderDropdown(dd) {
         if (!dd) return;
-        dd.classList.add("is-open");
         const btn = headerDropdownButton(dd);
+        if (btn && dd.id === "settings-dropdown") {
+          dd.scrollTop = 0;
+          // Both offsets use the same switcher and ignore any in-progress scale.
+          dd.style.setProperty("--gear-x", (btn.offsetLeft + btn.offsetWidth / 2 - dd.offsetLeft) + "px");
+          dd.style.setProperty("--gear-y", (btn.offsetTop + btn.offsetHeight / 2 - dd.offsetTop) + "px");
+        }
+        dd.classList.add("is-open");
         if (btn) btn.setAttribute("aria-expanded", "true");
       }
       function toggleHeaderDropdown(dd) {
@@ -2612,11 +2762,15 @@
           )
         )
           return;
+        invalidateProfileWrites(profileId);
+        const wasActive = getActiveProfileId() === profileId;
         const profiles = getChartProfiles().filter((p) => p.id !== profileId);
         setChartProfiles(profiles);
-        const wasActive = getActiveProfileId() === profileId;
         if (profiles.length === 0) {
           setActiveProfileId(null);
+          cancelPendingChipReveal();
+          cancelOutgoingChatMotion();
+          hideSpinner();
           renderProfileDropdown();
           const container = document.getElementById("chart-wheel-container");
           if (container) container.innerHTML = "";
@@ -2626,8 +2780,8 @@
           return;
         }
         if (wasActive) {
-          setActiveProfileId(profiles[0].id);
           switchToProfile(profiles[0].id);
+          return;
         }
         renderProfileDropdown();
         closeHeaderDropdown(document.getElementById("profile-dropdown"));
@@ -2663,6 +2817,97 @@
         }
       }
 
+      const pendingReadings = new Map();
+      function levelNotice(mode) {
+        return mode === "advanced"
+          ? "Switched to Advanced mode. I’ll use technical astrology terms."
+          : "Switched to Beginner mode. I’ll explain things in plain language.";
+      }
+      function chartNotice(previous, next, before, after) {
+        const names = keys => keys.map(key => key[0].toUpperCase() + key.slice(1)).join(", ");
+        if (next === "traditional") {
+          return previous === next ? "Asteroid preferences saved for Modern mode." :
+            "Switched to Traditional. I’ll use the Sun, Moon, Mercury, Venus, Mars, Jupiter and Saturn. Outer planets and asteroids are off.";
+        }
+        if (previous !== next) {
+          return "Switched to Modern. I’ll include Uranus, Neptune and Pluto." +
+            (after.length ? " Active asteroids: " + names(after) + "." : " Asteroids are off.");
+        }
+        const added = after.filter(k => !before.includes(k));
+        const removed = before.filter(k => !after.includes(k));
+        return [added.length && "Added " + names(added) + " to your reading.",
+          removed.length && "Removed " + names(removed) + " from your reading."].filter(Boolean).join(" ");
+      }
+      function showReadingNotice(container, text, live = false) {
+        const notice = document.createElement("div");
+        notice.className = "reading-level-notice";
+        if (live) notice.setAttribute("role", "status");
+        // Older saved house-switch notices included a suggested question.
+        notice.textContent = text.replace(/ Ask “What changed between Placidus and Equal houses\?”$/, "");
+        container.appendChild(notice);
+        if (live) ensureElementVisible(notice, { smooth: true, duration: 350 });
+      }
+
+      const greeting = chatMessages.querySelector(".initial-message p").textContent.trim();
+      function renderMemoryChoice(profile, initial) {
+        const pending = personalMemory.needsChoice(profile);
+        messageInput.disabled = sendButton.disabled = pending;
+        messageInput.placeholder = pending ? "Choose a memory option to start…" : "Message…";
+        initial.replaceChildren();
+        const question = document.createElement("p");
+        question.textContent = pending
+          ? "Would you like me to remember details you share so future chart readings feel more personal?"
+          : greeting;
+        initial.append(question);
+        if (!pending) return false;
+        const detail = document.createElement("p");
+        detail.className = "memory-info";
+        detail.textContent = "Personalized readings save chat in this browser and send relevant saved details to the AI model for future readings. Browser only saves chat without sending saved memories separately. This session only keeps chat in this tab. Your chart and preferences stay saved either way.";
+        if (profile.conversationHistory?.length || personalMemory.entries(profile.memory || {}).length) {
+          detail.textContent += " Your choice also applies to existing chat and memories.";
+        }
+        initial.append(detail);
+        const options = document.createElement("div");
+        options.className = "memory-choices";
+        for (const [mode, label] of [["personalized", "Personalized readings"], ["remember", "Browser only"], ["session", "This session only"]]) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "follow-up-chip";
+          button.textContent = label;
+          button.onclick = () => {
+            if (getActiveProfileId() !== profile.id) return;
+            const profiles = getChartProfiles();
+            const current = profiles.find(p => p.id === profile.id);
+            if (!current) return;
+            if (personalMemory.needsChoice(current)) {
+              current.shareForReadings = mode === "personalized";
+              current.memoryMode = current.shareForReadings ? "remember" : mode;
+              try { setChartProfiles(profiles); }
+              catch {
+                detail.textContent = "Couldn’t save your choice. Check browser storage and try again.";
+                return;
+              }
+            }
+            renderConversation(current);
+            messageInput.focus();
+          };
+          options.append(button);
+        }
+        initial.append(options);
+        return true;
+      }
+
+      let clearNoticeTimer;
+      function showClearNotice(profile) {
+        const notice = document.getElementById("clear-reading-notice");
+        notice.textContent = profile.memoryMode === "remember"
+          ? "Chat cleared. Your next reading starts fresh. Saved personal memories remain."
+          : "Chat and session memories cleared. Your next reading starts fresh.";
+        notice.hidden = false;
+        clearTimeout(clearNoticeTimer);
+        clearNoticeTimer = setTimeout(() => { notice.hidden = true; }, 3300);
+      }
+
       function renderConversation(profile, options) {
         conversationRenderEpoch += 1;
         const container = document.getElementById("chat-messages");
@@ -2676,6 +2921,14 @@
         );
         const initial = container.querySelector(".initial-message");
         container.innerHTML = "";
+        if (initial && renderMemoryChoice(profile, initial)) {
+          container.appendChild(initial);
+          if (timeDisclaimer) container.appendChild(timeDisclaimer);
+          if (tradDisclaimer) container.appendChild(tradDisclaimer);
+          syncChatDisclaimers(profile);
+          container.scrollTop = 0;
+          return;
+        }
         if (timeDisclaimer) container.appendChild(timeDisclaimer);
         if (tradDisclaimer) container.appendChild(tradDisclaimer);
         if (initial) container.appendChild(initial);
@@ -2697,8 +2950,9 @@
           }
           const div = document.createElement("div");
           div.className = `message ${msg.role === "user" ? "user-message" : "bot-message"}`;
-          div.textContent = msg.content || "";
+          div.textContent = personalMemory.display(msg, profile.memory) || "";
           container.appendChild(div);
+          if (msg.settingsAfter || msg.levelAfter) showReadingNotice(container, msg.settingsAfter || levelNotice(msg.levelAfter));
         });
         const pending = getProfilePendingFollowUps(profile);
         if (pending.length) {
@@ -2731,9 +2985,9 @@
 
       let wheelSwitchToken = 0;
 
-      function fadeOutChartWheel() {
+      function fadeOutProfileContent(chat) {
         const svg = document.querySelector("#chart-wheel-container svg");
-        if (!svg) return Promise.resolve();
+        const clock = svg || chat;
         if (
           window.matchMedia &&
           window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -2745,38 +2999,73 @@
           function finish() {
             if (done) return;
             done = true;
-            svg.removeEventListener("animationend", onEnd);
+            clock.removeEventListener("animationend", onEnd);
             resolve();
           }
           function onEnd(e) {
-            if (e.target !== svg) return;
+            if (e.target !== clock) return;
             if (e.animationName !== "chart-wheel-fade-out") return;
             finish();
           }
-          svg.classList.remove("chart-wheel-fade-in");
-          svg.classList.remove("chart-wheel-fade-out");
-          void svg.offsetWidth;
-          svg.classList.add("chart-wheel-fade-out");
-          svg.addEventListener("animationend", onEnd);
+          const elements = svg ? [chat, svg] : [chat];
+          for (const el of elements) {
+            el.classList.remove("chart-wheel-fade-in", "chart-wheel-fade-out");
+          }
+          void chat.offsetWidth;
+          for (const el of elements) el.classList.add("chart-wheel-fade-out");
+          clock.addEventListener("animationend", onEnd);
           setTimeout(finish, 2000);
         });
       }
 
-      function switchToProfile(profileId, wheelAnim) {
-        const current = getActiveProfile();
-        if (current && current.id === profileId) {
+      let profileNoticeTimer;
+      async function switchToProfile(profileId, wheelAnim) {
+        if (!profileSwitchShouldApply(getActiveProfileId(), profileId)) {
           closeHeaderDropdown(document.getElementById("profile-dropdown"));
           return;
         }
+        const target = profileById(profileId);
+        if (!target) return;
         const token = ++wheelSwitchToken;
-        fadeOutChartWheel().then(function () {
+        const notice = document.getElementById("profile-notice");
+        clearTimeout(profileNoticeTimer);
+        const label = notice.querySelector("span");
+        label.textContent = "Switching to " + target.name + "…";
+        notice.classList.add("is-visible");
+        function hideNotice() {
+          notice.classList.remove("is-visible");
+          profileNoticeTimer = setTimeout(() => {
+            if (token === wheelSwitchToken) label.textContent = "";
+          }, 140);
+        }
+        const chat = document.getElementById("chat-messages");
+        try {
+          await fadeOutProfileContent(chat);
           if (token !== wheelSwitchToken) return;
-          applyProfileSwitch(profileId, wheelAnim);
-        });
+          chat.classList.remove("chart-wheel-fade-out");
+          if (!profileById(profileId)) return;
+
+          const chartReady = applyProfileSwitch(profileId, wheelAnim);
+          chat.classList.add("chart-wheel-fade-in");
+          await chartReady;
+          if (token !== wheelSwitchToken) return;
+
+          // Only wait for profile fades, never the looping spinner.
+          const wheel = document.querySelector("#chart-wheel-container svg");
+          const fades = [chat, wheel]
+            .filter(Boolean)
+            .flatMap((element) => element.getAnimations())
+            .filter((animation) => animation.animationName === "chart-wheel-fade-in");
+          await Promise.allSettled(fades.map((animation) => animation.finished));
+          await new Promise(requestAnimationFrame);
+        } finally {
+          if (token === wheelSwitchToken) hideNotice();
+        }
       }
 
       function applyProfileSwitch(profileId, wheelAnim) {
         cancelPendingChipReveal();
+        cancelOutgoingChatMotion();
         hideSpinner();
         const profiles = getChartProfiles();
         const current = getActiveProfile();
@@ -2811,7 +3100,7 @@
         renderProfileDropdown();
         renderConversation(next);
         closeHeaderDropdown(document.getElementById("profile-dropdown"));
-        ensureChartLoadedForActiveProfile();
+        const chartReady = ensureChartLoadedForActiveProfile();
         // Render chart wheel for the switched profile if chart data exists
         if (next && next.birthChartData) {
           const anim = Object.assign({}, wheelAnim || {}, { fadeInWheel: true });
@@ -2825,6 +3114,7 @@
           clearChartTable();
         }
         syncChartSystemUI();
+        return chartReady;
       }
 
       // Top-level geocoding for use in chat and add-profile flow
@@ -2935,8 +3225,46 @@
         );
       }
 
+      async function localChartUrl(origin, path) {
+        // Older local tabs may still point to a pre-Equal development server.
+        // Check the public health endpoint before sending any chart data elsewhere.
+        async function buildAt(base) {
+          try {
+            const res = await fetch(base + "/api/test", {
+              cache: "no-store", signal: AbortSignal.timeout(2500),
+            });
+            const status = await res.json();
+            if (res.ok && status.message === "Backend server is running") return status.build;
+          } catch { /* Try the other local server below. */ }
+          return null;
+        }
+        const current = await buildAt(origin);
+        if (current && !["conversation-focus-2026-12-06", "chat-deadlines-v1", "reading-settings-v1"].includes(current)) {
+          return origin + path;
+        }
+        const updated = "http://127.0.0.1:3010";
+        if (origin !== updated && await buildAt(updated) === "equal-houses-v1") return updated + path;
+        if (origin !== location.origin && await buildAt(location.origin) === "equal-houses-v1") {
+          return location.origin + path;
+        }
+        throw new Error("The local AstroGuide server with Equal houses is unavailable. Your saved chart has not changed.");
+      }
+
       function apiUrl(path) {
         const p = path.charAt(0) === "/" ? path : "/" + path;
+        // Local testing can keep this page's origin (and saved profiles)
+        // while using a separately verified backend process.
+        const backendPort = new URLSearchParams(location.search).get("backendPort");
+        if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
+            location.protocol === "http:" && ["3006", "3007", "3008", "3009", "3010"].includes(location.port) &&
+            (!backendPort || ["3006", "3007", "3008", "3009", "3010"].includes(backendPort))) {
+          const base = backendPort ? "http://" + location.hostname + ":" + backendPort : location.origin;
+          return localChartUrl(base, p);
+        }
+        if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
+            /^\d{4,5}$/.test(backendPort || "") && Number(backendPort) >= 1024 && Number(backendPort) <= 65535) {
+          return location.protocol + "//" + location.hostname + ":" + backendPort + p;
+        }
         if (isWrongDevOrigin()) return "http://127.0.0.1:3000" + p;
         return p;
       }
@@ -2978,6 +3306,9 @@
       }
 
       /** Fetches birth chart for a profile (birthDate, birthTime, birthPlace). Returns { chartData, resolvedLocation } or throws. */
+      function houseSystemOf(profile) {
+        return (profile?.houseSystem || profile?.birthChartData?.houseSystem) === "equal" ? "equal" : "placidus";
+      }
       async function fetchBirthChartForProfile(profile) {
         const timeUnknown = profileHasUnknownBirthTime(profile);
         if (
@@ -2990,8 +3321,11 @@
         }
         const [year, month, day] = profile.birthDate.split("-").map(Number);
         const [hours, minutes] = clockTimeOrNoon(profile.birthTime);
-        const coordinates = await getCoordinates(profile.birthPlace);
-        const timezone = await calculateTimezone(
+        const stored = profile.birthChartData?.birthData?.location;
+        const coordinates = Number.isFinite(stored?.latitude) && Number.isFinite(stored?.longitude)
+          ? stored : profile.birthLocation?.originalQuery === profile.birthPlace
+          ? profile.birthLocation : await getCoordinates(profile.birthPlace);
+        const timezone = Number.isFinite(stored?.timezone) ? stored.timezone : await calculateTimezone(
           coordinates.latitude,
           coordinates.longitude,
           year,
@@ -3009,9 +3343,11 @@
           longitude: coordinates.longitude,
           timezone,
           asteroids: selectedAsteroidsFromProfile(profile),
+          houseSystem: houseSystemOf(profile),
           unknownBirthTime: timeUnknown,
         };
-        const response = await fetch(apiUrl("/api/birth-chart"), {
+        const response = await fetch(await apiUrl("/api/birth-chart"), {
+          signal: AbortSignal.timeout(45000),
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(requestData),
@@ -3024,6 +3360,9 @@
           );
         }
         const chartData = await response.json();
+        if (!timeUnknown && (chartData.houseSystem || "placidus") !== houseSystemOf(profile)) {
+          throw new Error("The connected backend did not apply the requested house system.");
+        }
         return { chartData, resolvedLocation: coordinates.displayName };
       }
 
@@ -3038,9 +3377,12 @@
           (!profileHasUnknownBirthTime(profile) && !profile.birthTime)
         )
           return;
-        fetchBirthChartForProfile(profile)
+        const generation = currentProfileWriteGeneration(profile.id);
+        return fetchBirthChartForProfile(profile)
           .then(({ chartData }) => {
-            saveActiveProfileChart(chartData);
+            if (currentProfileWriteGeneration(profile.id) !== generation ||
+                profileById(profile.id)?.birthChartData) return;
+            saveActiveProfileChart(chartData, profile.id);
           })
           .catch((err) => console.warn("[Chart preload]", err.message));
       }
@@ -3071,6 +3413,7 @@
         "uranus",
         "neptune",
         "pluto",
+        "northnode",
         "chiron",
         "ceres",
         "pallas",
@@ -3080,7 +3423,7 @@
       const CHART_TABLE_PLANET_CHARS = {};
       [
         0x2609, 0x263d, 0x263f, 0x2640, 0x2642, 0x2643, 0x2644, 0x2645, 0x2646,
-        0x2bd3, 0x26b7, 0x26b3, 0x26b4, 0x26b5, 0x26b6,
+        0x2bd3, 0x260a, 0x26b7, 0x26b3, 0x26b4, 0x26b5, 0x26b6,
       ].forEach((code, i) => {
         CHART_TABLE_PLANET_CHARS[CHART_TABLE_PLANET_ORDER[i]] =
           String.fromCodePoint(code, 0xfe0e);
@@ -3111,6 +3454,7 @@
       const ASTEROID_FADE_STAGGER_MS = 420;
       const ASTEROID_FADE_IN_SCALE = 2.4;
       const WHEEL_BODY_DEFINITIONS = {
+        northnode: "The North Node is where the Moon crosses the ecliptic heading north. In astrology it represents qualities you can develop over time.",
         sun: "The Sun describes your core vitality, identity, and the way you naturally shine in the world.",
         moon: "The Moon reflects your emotional needs, instincts, and how you self-soothe when life feels intense.",
         mercury:
@@ -3325,25 +3669,13 @@
       }
       function formChartSystem() {
         const tradBtn = document.getElementById("chart-system-traditional");
-        return tradBtn && tradBtn.classList.contains("is-active")
+        return tradBtn && tradBtn.getAttribute("aria-pressed") === "true"
           ? "traditional"
           : "modern";
       }
       function setFormChartSystem(system) {
         const next = system === "traditional" ? "traditional" : "modern";
-        const modernBtn = document.getElementById("chart-system-modern");
-        const tradBtn = document.getElementById("chart-system-traditional");
-        if (modernBtn) modernBtn.classList.toggle("is-active", next === "modern");
-        if (tradBtn) {
-          tradBtn.classList.toggle("is-active", next === "traditional");
-        }
-        const hint = document.getElementById("chart-system-hint");
-        if (hint) {
-          hint.textContent =
-            next === "traditional"
-              ? "Sun, Moon, and the five visible planets, with classical rulerships only."
-              : "Sun through Pluto, plus any asteroids you enabled.";
-        }
+        setPreferenceSlider(document.getElementById("chart-system-toggle"), Number(next === "traditional"));
         const traditional = next === "traditional";
         ASTEROID_KEYS.forEach(function (key) {
           const el = document.getElementById("asteroid-" + key);
@@ -3353,8 +3685,6 @@
         if (selAll) selAll.disabled = traditional;
       }
       function syncChartSystemUI() {
-        const modal = document.getElementById("add-profile-modal");
-        if (modal && !modal.classList.contains("hidden")) return;
         setFormChartSystem(profileChartSystem());
       }
       function applyActiveChartDisplayChange(
@@ -3581,7 +3911,39 @@
         if (birthChart && birthChart.asteroids) {
           Object.assign(bodies, birthChart.asteroids);
         }
+        const node = birthChart?.points?.northNode;
+        if (Number.isFinite(node?.degree)) bodies.northnode = node;
         return bodies;
+      }
+      function chartLabel(key) {
+        return key.toLowerCase() === "northnode" ? "North Node" : key.charAt(0).toUpperCase() + key.slice(1);
+      }
+      // Saved charts store the node separately. Keep display aspects out of the saved planet data.
+      function chartDisplayAspects(chart) {
+        const list = Array.isArray(chart?.aspects) ? chart.aspects.slice() : [];
+        const { northnode, ...bodies } = chartBodies(chart);
+        if (!northnode) return list;
+        // Same tight-orb limits as chart_format.calculateAspects.
+        const targets = [
+          ["conjunction", 0, 3], ["semisextile", 30, 2.5], ["semisquare", 45, 2],
+          ["sextile", 60, 3], ["square", 90, 3], ["trine", 120, 3],
+          ["sesquiquadrate", 135, 2], ["quincunx", 150, 2.5], ["opposition", 180, 3],
+        ];
+        for (const [planet1, point] of Object.entries(bodies)) {
+          if (!Number.isFinite(point?.degree)) continue;
+          if (list.some(a => [a?.planet1, a?.planet2].includes("northnode") &&
+              [a.planet1, a.planet2].includes(planet1))) continue;
+          const delta = Math.abs(point.degree - northnode.degree) % 360;
+          const angle = Math.min(delta, 360 - delta);
+          for (const [aspect, target, limit] of targets) {
+            const orb = Math.abs(angle - target);
+            if (orb <= limit) {
+              list.push({ planet1, planet2: "northnode", aspect, angle, orb });
+              break;
+            }
+          }
+        }
+        return list;
       }
       function formatProfileBirthDate(iso) {
         const match = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -3683,18 +4045,24 @@
           html +=
             '<p class="asteroid-hint">Birth time unknown — houses and rising sign are placeholders (Ascendant shown at 0° Aries).</p>';
         }
-        html +=
-          '<p class="chart-ref-label">POSITIONS</p><table class="chart-table"><thead><tr><th class="col-planet">Planet</th><th class="col-longitude">Longitude</th><th class="col-house">House</th></tr></thead><tbody>';
+        const fine = document.body.classList.contains("observatory");
+        if (fine) html += '<div class="placement-grid"><section class="fine-positions"><h3>Positions</h3>';
+        else html += '<p class="chart-ref-label">POSITIONS</p>';
+        html += '<table class="chart-table"><thead><tr><th class="col-planet">Planet</th><th class="col-longitude">Longitude</th><th class="col-house">House</th></tr></thead><tbody>';
         CHART_TABLE_PLANET_ORDER.forEach(function (key) {
           const p = planets[key];
           if (!p || p.degree === undefined) return;
-          const name = key.charAt(0).toUpperCase() + key.slice(1);
+          const name = chartLabel(key);
           const glyph = CHART_TABLE_PLANET_CHARS[key] || "";
           const lon = formatLongitude(p.degree, p.sign, p.isRetrograde);
           const house =
             timeUnknown || p.house == null || p.house === undefined
               ? "—"
               : p.house;
+          if (fine) {
+            html += finePositions(key, name, p, lon, house);
+            return;
+          }
           html +=
             '<tr><td class="col-planet">' +
             glyph +
@@ -3707,6 +4075,13 @@
             "</td></tr>";
         });
         html += "</tbody></table>";
+        if (fine) {
+          const cusps = Object.fromEntries(houses.filter(h => h?.number != null).map(h => [h.number, h]));
+          container.innerHTML = html + "</section>" +
+            finePositions.referenceCards(angles, cusps, timeUnknown, birthChart.houseSystem) + "</div>";
+          finePositions.enableChat(container.querySelector(".placement-grid"), planets, cusps, angles, timeUnknown, queryChartElement);
+          return;
+        }
         if (timeUnknown) {
           html +=
             '<p class="chart-ref-label chart-ref-label-follow">ANGLES & HOUSES</p><table class="chart-table"><tbody><tr class="house-cusps-row"><td class="col-planet">AC: 0° Aries 0′00″</td><td class="col-planet">Houses unused</td><td class="col-planet">MC: display only</td></tr></tbody></table>';
@@ -3723,7 +4098,7 @@
           '<p class="chart-ref-label chart-ref-label-follow">ANGLES & HOUSES</p><table class="chart-table"><tbody>';
         function cuspLabel(num) {
           if (num === 1) return "AC";
-          if (num === 10) return "MC";
+          if (num === 10 && birthChart.houseSystem !== "equal") return "MC";
           return String(num);
         }
         function cuspCellContent(num) {
@@ -3743,6 +4118,9 @@
           html += '<td class="col-planet">' + cuspCellContent(n) + "</td>";
         });
         html += "</tr>";
+        if (birthChart.houseSystem === "equal" && angles.midheaven) {
+          html += '<tr><td colspan="3">MC: ' + formatLongitude(angles.midheaven.degree, angles.midheaven.sign, false) + '</td></tr>';
+        }
         html += "</tbody></table>";
         container.innerHTML = html;
       }
@@ -3757,12 +4135,13 @@
        */
       const CHART_WHEEL_PROFILE_DESKTOP = {
         width(rawW) {
-          return Math.min(700, Math.max(260, Math.floor(rawW) - 24));
+          return Math.min(700, Math.max(260, Math.floor(rawW)));
         },
         radiusInset: 20,
         svgPad: 24,
         innerFrac: 0.125,
-        zodiacBand: 40,
+        zodiacBand: 54,
+        zodiacExpansion: 14,
         notchBand: 12,
         planetRingFrac: 0.85,
         aspectRingFrac: 0.65,
@@ -3772,7 +4151,7 @@
         zodiacGlyph: 28,
         zodiacGlyphHover: 32,
         zodiacHit: 20,
-        planetGlyph: 24,
+        planetGlyph: 26.4,
         planetGlyphHi: 28,
         planetHit: 22,
         houseNum: 11,
@@ -3802,7 +4181,8 @@
         },
         radiusInset: 10,
         innerFrac: 0.17,
-        zodiacBand: 22,
+        zodiacBand: 32,
+        zodiacExpansion: 10,
         notchBand: 8,
         planetRingFrac: 0.88,
         aspectRingFrac: 0.56,
@@ -3878,15 +4258,7 @@
       }
       renderProfileDropdown();
       const activeProfile = getActiveProfile();
-      if (
-        activeProfile &&
-        activeProfile.conversationHistory &&
-        activeProfile.conversationHistory.length > 0
-      ) {
-        renderConversation(activeProfile, { restore: true });
-      } else {
-        syncUnknownTimeDisclaimer(activeProfile);
-      }
+      renderConversation(activeProfile, { restore: true });
       // Show chart wheel for active profile on load if we have cached chart data
       if (activeProfile && activeProfile.birthChartData) {
         renderChartWheel(activeProfile.birthChartData);
@@ -3899,16 +4271,16 @@
         }
         syncChartSystemUI();
       }
-      // Preload chart for active profile so View raw data works without sending a message
+      // Preload chart for active profile before the first message
       ensureChartLoadedForActiveProfile();
 
       // Message queue for bot messages
       const botMessageQueue = [];
       let isTyping = false;
 
-      function queueBotMessage(message, isUser = false, fromQueue = false) {
+      function queueBotMessage(message, isUser = false, fromQueue = false, guard) {
         return new Promise((resolve) => {
-          botMessageQueue.push({ message, resolve });
+          botMessageQueue.push({ message, resolve, guard: guard });
           setTimeout(processBotQueue, 0);
         });
       }
@@ -3916,11 +4288,47 @@
       async function processBotQueue() {
         if (isTyping || botMessageQueue.length === 0) return;
         isTyping = true;
-        const { message, resolve } = botMessageQueue.shift();
-        await addMessage(message, false, true);
-        isTyping = false;
-        resolve();
-        setTimeout(processBotQueue, 0);
+        const item = botMessageQueue.shift();
+        try {
+          if (!item.guard || item.guard()) {
+            await addMessage(item.message, false, true, item.guard);
+          }
+        } catch (error) {
+          console.error("Chat rendering failed", error);
+        } finally {
+          isTyping = false;
+          item.resolve();
+          setTimeout(processBotQueue, 0);
+        }
+      }
+
+      async function requestReading(options, timeoutMs = 65000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const response = await fetch(await apiUrl("/api/chat"), { ...options, signal: controller.signal });
+          const data = await response.json().catch(error => {
+            if (response.status === 405) return {};
+            throw error;
+          });
+          if (!data || (response.ok && (typeof data.response !== "string" || !data.response.trim()))) {
+            throw new Error("Empty chat response");
+          }
+          return { response, data };
+        } catch (error) {
+          if (location.protocol === "file:" || isWrongDevOrigin()) throw error;
+          return {
+            response: { ok: false },
+            data: {
+              code: "reading_temporarily_unavailable", retryable: true,
+              error: controller.signal.aborted
+                ? "The reading took too long. Your chart and conversation are saved. Please try again."
+                : "I couldn’t receive a complete reading. Check your connection and try again.",
+            },
+          };
+        } finally {
+          clearTimeout(timer);
+        }
       }
 
       /** Duration matches `.bot-message p.word-reveal` animation (+ small buffer for queue). */
@@ -4292,8 +4700,12 @@
         startOutgoingSend(row, chip, "chip-slam", "follow-up-chip-slam");
       }
 
-      function addMessage(message, isUser = false, fromQueue = false) {
+      function addMessage(message, isUser = false, fromQueue = false, guard) {
         return new Promise((resolve) => {
+          if (!isUser && typeof guard === "function" && !guard()) {
+            resolve();
+            return;
+          }
           const messageDiv = document.createElement("div");
           messageDiv.className = `message ${isUser ? "user-message" : "bot-message"}`;
 
@@ -4338,12 +4750,54 @@
         if (message) {
           const requestProfileId = getActiveProfileId();
           const seededProfile = profileById(requestProfileId);
+          if (personalMemory.needsChoice(seededProfile)) return;
+          const memoryAction = !fromChip && personalMemory.command(message);
+          if (memoryAction && !seededProfile) return;
+          if (memoryAction) {
+            let notice;
+            const epoch = conversationRenderEpoch;
+            try {
+              if (memoryAction.help) {
+                notice = "Try “Remember that I’m changing careers” or “Show my memories”.";
+              } else if (memoryAction.save) {
+                updateMemory(requestProfileId, m => personalMemory.change(m, null, memoryAction.save));
+                lastMemoryList = null;
+                notice = "I’ll remember that for " + seededProfile.name + (seededProfile.memoryMode === "session" ? " for this session." : " in this browser.");
+              } else if (memoryAction.number !== undefined) {
+                const item = lastMemoryList?.id === requestProfileId &&
+                  lastMemoryList.epoch === epoch && lastMemoryList.items[memoryAction.number - 1];
+                if (!item) throw Error("Ask “What do you remember about me?” first, then use the number shown.");
+                updateMemory(requestProfileId, m => personalMemory.change(m, item, memoryAction.replacement));
+                lastMemoryList = null;
+                notice = memoryAction.replacement ? "Memory updated." : "Memory removed. Earlier messages are unchanged.";
+              } else {
+                const all = personalMemory.entries(seededProfile.memory || {});
+                const items = memoryAction.search ? personalMemory.relevant(all, memoryAction.search) : all;
+                lastMemoryList = { id: requestProfileId, epoch, items };
+                notice = items.length ? "Memories for " + seededProfile.name + ":\n" +
+                  items.map((item, i) => (i + 1) + ". " + item.text).join("\n") + "\n\nTo make changes, type “Forget memory 1” or “Update memory 1: …”." :
+                  "No matching memories for " + seededProfile.name + ".";
+              }
+              messageInput.value = "";
+              resizeMessageInput();
+            } catch (error) { notice = error.message; }
+            if (getActiveProfileId() === requestProfileId && conversationRenderEpoch === epoch) {
+              const row = document.createElement("div");
+              chatMessages.querySelectorAll(".memory-recall").forEach(el => el.remove());
+              row.className = "message bot-message memory-recall";
+              row.style.whiteSpace = "pre-wrap";
+              row.textContent = notice;
+              chatMessages.appendChild(row);
+              ensureElementVisible(row, { smooth: true, duration: 300 });
+            }
+            return;
+          }
           const requestGeneration = invalidateProfileWrites(requestProfileId);
           const domEpochAtSend = conversationRenderEpoch;
           let requestChartKey = "";
           let spinOwner = 0;
           function showSpin() {
-            if (getActiveProfileId() !== requestProfileId) return;
+            if (!requestStillOnScreen()) return;
             if (!spinOwner) {
               spinOwner = ++spinnerSerial;
               spinnerOwner = spinOwner;
@@ -4355,15 +4809,19 @@
             if (!spinOwner || spinOwner !== spinnerOwner) return;
             hideSpinner();
           }
+          function requestStillOnScreen() {
+            return chatTurnStillVisible({
+              activeProfileId: getActiveProfileId(),
+              requestProfileId: requestProfileId,
+              currentGeneration: currentProfileWriteGeneration(requestProfileId),
+              generation: requestGeneration,
+              epoch: conversationRenderEpoch,
+              epochAtSend: domEpochAtSend,
+            });
+          }
           async function say(text) {
-            if (getActiveProfileId() !== requestProfileId) return;
-            if (
-              currentProfileWriteGeneration(requestProfileId) !==
-              requestGeneration
-            ) {
-              return;
-            }
-            await queueBotMessage(text);
+            if (!requestStillOnScreen()) return;
+            await queueBotMessage(text, false, false, requestStillOnScreen);
           }
           console.log("[HANDLE] User sent message:", message);
           chatMessages
@@ -4562,26 +5020,30 @@
               }
               return false;
             }
-            if (isRepeatPrompt(message, conversationHistory)) {
-              await say(
-                "Give me a second—I'm going to think about this from a deeper angle and pull more specific sources.",
-              );
-              // say() hides the spinner while it renders; re-show spinner so the user sees ongoing work during the API call
-              showSpin();
-            }
-
-            // Add the user's message to the conversation history
-            conversationHistory.push({
-              role: "user",
-              content: message,
-              ...(fromChip ? { viaChip: true } : {}),
-            });
-
+            const pending = { message, generation: requestGeneration };
+            pendingReadings.set(requestProfileId, pending);
             try {
+              if (isRepeatPrompt(message, conversationHistory)) {
+                await say(
+                  "Give me a second—I'm going to think about this from a deeper angle and pull more specific sources.",
+                );
+                if (currentProfileWriteGeneration(requestProfileId) !== requestGeneration) return;
+                // say() hides the spinner while it renders; re-show spinner so the user sees ongoing work during the API call
+                showSpin();
+              }
+
+              // Add the user's message to the conversation history
+              conversationHistory.push({
+                role: "user",
+                content: message,
+                ...(fromChip ? { viaChip: true } : {}),
+              });
+
               const profileForRequest =
                 profileById(requestProfileId) || seededProfile;
               const sentChart = Object.assign({}, birthChartData, {
                 chartSystem: profileChartSystem(profileForRequest),
+                selectedAsteroids: selectedAsteroidsFromProfile(profileForRequest),
               });
               requestChartKey = chartKeyFromChart(sentChart);
               // Send the question along with the birth chart data and conversation history to the backend
@@ -4590,7 +5052,7 @@
                 birthChart: sentChart,
                 conversationHistory,
               });
-              const response = await fetch(apiUrl("/api/chat"), {
+              const { response, data } = await requestReading({
                 method: "POST",
                 headers: {
                   "Content-Type": "application/json",
@@ -4599,16 +5061,12 @@
                   message: message,
                   birthChart: sentChart,
                   chartSystem: profileChartSystem(profileForRequest),
-                  conversationHistory: conversationHistory,
+                  conversationHistory: conversationHistory.map(({ levelAfter, settingsAfter, localMemoryId, ...turn }) => turn),
                   routingState:
                     (profileForRequest && profileForRequest.routingState) ||
                     null,
-                  profileMemory:
-                    profileForRequest &&
-                    profileForRequest.memory &&
-                    typeof profileForRequest.memory === "object"
-                      ? profileForRequest.memory
-                      : getDefaultProfileMemory(),
+                  readingContext: personalMemory.readingContext(profileForRequest, message),
+                  profileMemory: { preferredMode: profileForRequest?.memory?.preferredMode || "beginner" },
                   chartSummary:
                     profileForRequest && profileForRequest.chartSummary
                       ? profileForRequest.chartSummary
@@ -4616,7 +5074,6 @@
                 }),
               });
 
-              const data = await response.json().catch(() => ({}));
               if (factualSpinnerTimer) {
                 clearTimeout(factualSpinnerTimer);
                 factualSpinnerTimer = null;
@@ -4636,9 +5093,6 @@
                   requestProfileId,
                 );
               }
-              if (target.write && data.memoryUpdate) {
-                mergeMemoryUpdate(data.memoryUpdate, requestProfileId);
-              }
               if (target.write && data.chartSummaryUpdate) {
                 saveActiveProfileChartSummary(
                   data.chartSummaryUpdate,
@@ -4651,6 +5105,29 @@
               );
 
               if (!response.ok) {
+                if (data.code === "reading_credits_exhausted" || data.code === "reading_temporarily_unavailable") {
+                  hideSpin();
+                  if (!requestStillOnScreen()) return;
+                  await say(data.error);
+                  if (!requestStillOnScreen()) return;
+                  const notice = document.createElement("div");
+                  notice.className = "follow-up-suggestions";
+                  notice.setAttribute("role", "status");
+                  const retry = document.createElement("button");
+                  retry.type = "button";
+                  retry.className = "follow-up-chip";
+                  retry.textContent = data.retryable ? "Prepare message to retry" : "Prepare message after credits are restored";
+                  retry.addEventListener("click", () => {
+                    if (!requestStillOnScreen()) return;
+                    messageInput.value = message;
+                    resizeMessageInput();
+                    messageInput.focus();
+                  });
+                  notice.appendChild(retry);
+                  chatMessages.appendChild(notice);
+                  ensureElementVisible(notice, { smooth:true, duration:400 });
+                  return;
+                }
                 const errMsg =
                   response.status === 405
                     ? errorMessageForApiFailure(response, data)
@@ -4701,12 +5178,10 @@
                 return;
               }
 
-              // Add the bot's response to the conversation history
-              conversationHistory.push({
-                role: "assistant",
-                content: data.response,
-              });
+              const replyTurn = { role: "assistant", content: data.response };
+              conversationHistory.push(replyTurn);
 
+              if (pendingReadings.get(requestProfileId) === pending) pendingReadings.delete(requestProfileId);
               // Keep only the last 10 messages to maintain context without overwhelming
               if (conversationHistory.length > 10) {
                 conversationHistory = conversationHistory.slice(-10);
@@ -4716,19 +5191,10 @@
               saveActiveProfileConversation(
                 conversationHistory,
                 requestProfileId,
+                !fromChip && !data.isGibberish ? message : null,
+                !data.isFactual && !data.isGibberish && !data.usedLocalFallback ? message : null,
               );
 
-              if (data.isFactual || treatAsFactual) {
-                const wait = Math.max(
-                  0,
-                  FACTUAL_PAUSE_MS - (performance.now() - sentAt),
-                );
-                if (wait) {
-                  await new Promise(function (resolve) {
-                    setTimeout(resolve, wait);
-                  });
-                }
-              }
               const followUps =
                 Array.isArray(data.followUpSuggestions) &&
                 data.followUpSuggestions.length
@@ -4736,24 +5202,70 @@
                   : data.followUpQuestion
                     ? [data.followUpQuestion]
                     : [];
-              if (
-                target.render &&
-                conversationRenderEpoch === domEpochAtSend
-              ) {
-                await say(data.response);
-                appendFollowUpSuggestionChips(followUps);
-              } else if (target.render) {
-                saveActiveProfilePendingFollowUps(
-                  followUps,
-                  requestProfileId,
-                );
-                renderConversation(profileById(requestProfileId));
-              } else {
-                saveActiveProfilePendingFollowUps(
-                  followUps,
-                  requestProfileId,
-                );
-              }
+              await deliverChatTurn({
+                pause: async function () {
+                  if (!(data.isFactual || treatAsFactual)) return;
+                  const wait = Math.max(
+                    0,
+                    FACTUAL_PAUSE_MS - (performance.now() - sentAt),
+                  );
+                  if (wait) {
+                    await new Promise(function (resolve) {
+                      setTimeout(resolve, wait);
+                    });
+                  }
+                },
+                readTarget: function () {
+                  return inFlightTargetFor(
+                    requestProfileId,
+                    requestGeneration,
+                    requestChartKey,
+                  );
+                },
+                view: function () {
+                  return {
+                    activeProfileId: getActiveProfileId(),
+                    requestProfileId: requestProfileId,
+                    currentGeneration:
+                      currentProfileWriteGeneration(requestProfileId),
+                    generation: requestGeneration,
+                    epoch: conversationRenderEpoch,
+                    epochAtSend: domEpochAtSend,
+                  };
+                },
+                revealText: function () {
+                  return say(personalMemory.display(replyTurn, profileById(requestProfileId)?.memory));
+                },
+                storeChips: function () {
+                  saveActiveProfilePendingFollowUps(
+                    followUps,
+                    requestProfileId,
+                  );
+                },
+                hasChips: followUps.length > 0,
+                scheduleChipReveal: function (done) {
+                  cancelPendingChipReveal();
+                  whenBotReplyEndVisible(function () {
+                    pendingChipTimer = setTimeout(function () {
+                      pendingChipTimer = null;
+                      done();
+                    }, CHIP_REVEAL_DELAY_MS);
+                  });
+                },
+                showChips: function () {
+                  appendFollowUpSuggestionChips(followUps, {
+                    persist: false,
+                    delay: 0,
+                    profileId: requestProfileId,
+                    generation: requestGeneration,
+                    epochAtSend: domEpochAtSend,
+                  });
+                },
+                showStored: function () {
+                  if (getActiveProfileId() !== requestProfileId) return;
+                  renderConversation(profileById(requestProfileId));
+                },
+              });
             } catch (error) {
               console.error("Error:", error);
               const openedAsFile = location.protocol === "file:";
@@ -4767,7 +5279,7 @@
                 clearTimeout(factualSpinnerTimer);
                 factualSpinnerTimer = null;
               }
-              console.log("[SPINNER] Hiding spinner after chat follow-up");
+              if (pendingReadings.get(requestProfileId) === pending) pendingReadings.delete(requestProfileId);
               hideSpin();
             }
           } else {
@@ -4827,21 +5339,47 @@
         }
       }
 
+      function cancelOutgoingChatMotion() {
+        sendMotionPending = false;
+        sendMotionWaiters = [];
+        spinnerWanted = false;
+        if (pendingChipEaseTimer) {
+          clearTimeout(pendingChipEaseTimer);
+          pendingChipEaseTimer = null;
+        }
+        if (feedScrollAnim) {
+          cancelAnimationFrame(feedScrollAnim);
+          feedScrollAnim = null;
+        }
+      }
+
       /** LLM-written invitations; tap keeps the chip in the transcript, then asks. */
       function appendFollowUpSuggestionChips(suggestions, opts) {
         const list = Array.isArray(suggestions)
           ? suggestions.filter((s) => s && String(s).trim())
           : [];
+        const ownerId = opts && opts.profileId ? opts.profileId : "";
+        function chipsStillCurrent() {
+          if (!ownerId) return true;
+          return chatTurnStillVisible({
+            activeProfileId: getActiveProfileId(),
+            requestProfileId: ownerId,
+            currentGeneration: currentProfileWriteGeneration(ownerId),
+            generation: opts.generation,
+            epoch: conversationRenderEpoch,
+            epochAtSend: opts.epochAtSend,
+          });
+        }
         if (!list.length || !chatMessages) return;
-        if (!opts || opts.persist !== false) {
-          saveActiveProfilePendingFollowUps(list);
+        if ((!opts || opts.persist !== false) && chipsStillCurrent()) {
+          saveActiveProfilePendingFollowUps(list, ownerId || undefined);
         }
         cancelPendingChipReveal();
         const delay =
           opts && opts.delay != null ? opts.delay : CHIP_REVEAL_DELAY_MS;
 
         function reveal() {
-          if (!chatMessages) return;
+          if (!chatMessages || !chipsStillCurrent()) return;
           chatMessages
             .querySelectorAll(".follow-up-suggestions")
             .forEach((el) => el.remove());
@@ -4891,10 +5429,16 @@
         if (!id) return;
         invalidateProfileWrites(id);
         cancelPendingChipReveal();
-        const patch = clearedConversationPatch();
-        saveActiveProfileConversation(patch.conversationHistory, id);
-        saveActiveProfileRoutingState(patch.routingState, id);
-        saveActiveProfilePendingFollowUps(patch.pendingFollowUps, id);
+        cancelOutgoingChatMotion();
+        hideSpinner();
+        const profiles = getChartProfiles();
+        const index = profiles.findIndex(p => p.id === id);
+        if (index < 0) return;
+        profiles[index] = personalMemory.resetReading(profiles[index]);
+        setChartProfiles(profiles);
+        pendingReadings.delete(id);
+        lastMemoryList = null;
+        showClearNotice(profiles[index]);
         if (chatMessages) {
           chatMessages
             .querySelectorAll(".follow-up-suggestions")
@@ -5022,64 +5566,6 @@
         const chartWheel = document.getElementById("chart-wheel-container");
         if (!chartWheel) return;
 
-        /**
-         * Map elementFromPoint hit to the node D3 actually listens on (groups for planets/signs;
-         * lines for aspects/house cusps — aspect g is empty of geometry).
-         */
-        function resolveLoupeHoverTarget(rawEl, svgRoot) {
-          if (!rawEl || !svgRoot || !svgRoot.contains(rawEl)) return null;
-          if (rawEl.closest(".chart-wheel-loupe")) return null;
-          if (rawEl.closest(".chart-tooltip")) return null;
-          if (rawEl.classList && rawEl.classList.contains("aspect-hit-overlay"))
-            return rawEl;
-          if (rawEl.closest("g.aspect-group")) return rawEl;
-          const g = rawEl.closest(
-            "g.planet-group, g.house-group, g.sign-group, g.ac-group, g.mc-group, g.dc-group, g.ic-group",
-          );
-          if (g) return g;
-          return rawEl;
-        }
-
-        function dispatchLoupeEnter(el, probeX, probeY) {
-          const me = {
-            bubbles: false,
-            cancelable: true,
-            clientX: probeX,
-            clientY: probeY,
-            view: window,
-          };
-          el.dispatchEvent(new MouseEvent("mouseenter", me));
-          el.dispatchEvent(
-            new MouseEvent("mouseover", {
-              bubbles: true,
-              cancelable: true,
-              clientX: probeX,
-              clientY: probeY,
-              view: window,
-            }),
-          );
-        }
-
-        function dispatchLoupeLeave(el, probeX, probeY) {
-          const me = {
-            bubbles: false,
-            cancelable: true,
-            clientX: probeX,
-            clientY: probeY,
-            view: window,
-          };
-          el.dispatchEvent(new MouseEvent("mouseleave", me));
-          el.dispatchEvent(
-            new MouseEvent("mouseout", {
-              bubbles: true,
-              cancelable: true,
-              clientX: probeX,
-              clientY: probeY,
-              view: window,
-            }),
-          );
-        }
-
         function isMobileChartTab() {
           const main = document.getElementById("main-container");
           return (
@@ -5184,15 +5670,10 @@
           loupeEl.style.top = `${Math.min(Math.max(8, loupeTop), maxT)}px`;
 
           const svgRoot = svgEl;
-          const rawEl = document.elementFromPoint(probeX, probeY);
-          const hoverTarget = resolveLoupeHoverTarget(rawEl, svgRoot);
+          const hoverTarget = preferredHoverTarget(svgRoot, probeX, probeY);
           if (hoverTarget !== lastHoverTarget) {
-            if (lastHoverTarget && svgRoot.contains(lastHoverTarget)) {
-              dispatchLoupeLeave(lastHoverTarget, probeX, probeY);
-            }
-            if (hoverTarget) {
-              dispatchLoupeEnter(hoverTarget, probeX, probeY);
-            }
+            if (lastHoverTarget && lastHoverTarget.unhover) lastHoverTarget.unhover();
+            if (hoverTarget && hoverTarget.hover) hoverTarget.hover();
             lastHoverTarget = hoverTarget;
           }
 
@@ -5246,9 +5727,7 @@
           document.body.classList.remove("chart-wheel-loupe-mode");
           chartWheel.classList.remove("chart-wheel-loupe-active");
           const svgRoot = chartWheel.querySelector("svg");
-          if (lastHoverTarget && svgRoot && svgRoot.contains(lastHoverTarget)) {
-            dispatchLoupeLeave(lastHoverTarget, lastCX, lastCY - OFFSET_Y);
-          }
+          if (lastHoverTarget && lastHoverTarget.unhover) lastHoverTarget.unhover();
           lastHoverTarget = null;
           loupeActive = false;
         }
@@ -5257,25 +5736,9 @@
           const svgRoot = container.querySelector("svg");
           if (!svgRoot || !touch) return;
           const { probeX, probeY } = probeFromTouch(touch);
-          if (lastHoverTarget && svgRoot.contains(lastHoverTarget)) {
-            dispatchLoupeLeave(lastHoverTarget, probeX, probeY);
-          }
+          if (lastHoverTarget && lastHoverTarget.unhover) lastHoverTarget.unhover();
           lastHoverTarget = null;
-          const picked = resolveWheelPick(svgRoot, probeX, probeY);
-          if (picked !== "none") return;
-          const rawEl = document.elementFromPoint(probeX, probeY);
-          const clickTarget = resolveLoupeHoverTarget(rawEl, svgRoot);
-          if (clickTarget) {
-            clickTarget.dispatchEvent(
-              new MouseEvent("click", {
-                bubbles: true,
-                cancelable: true,
-                clientX: probeX,
-                clientY: probeY,
-                view: window,
-              }),
-            );
-          }
+          resolveWheelPick(svgRoot, probeX, probeY);
         }
 
         chartWheel.addEventListener(
@@ -5533,16 +5996,7 @@
         }
 
         function pickLoupeHoverTarget(svgEl, clientX, clientY) {
-          const ranked = rankWheelPickHits(svgEl, clientX, clientY, 12);
-          const body = ranked.find(function (h) {
-            return h.target.kind === "Planet" && h.dist <= 14;
-          });
-          if (body) return body.target;
-          let pool = ranked.filter(function (h) {
-            return h.target.kind === "Aspect" || h.target.isLine;
-          });
-          if (!pool.length) pool = ranked;
-          return pool[0] ? pool[0].target : null;
+          return preferredHoverTarget(svgEl, clientX, clientY);
         }
 
         function setDeskHover(target) {
@@ -5579,13 +6033,8 @@
         }
 
         function activateFromLoupePoint(clientX, clientY, svgEl) {
-          const ranked = rankWheelPickHits(svgEl, clientX, clientY, 9);
-          let pool = ranked.filter(function (h) {
-            return h.target.kind === "Aspect" || h.target.isLine;
-          });
-          if (!pool.length) pool = ranked;
-          if (!pool.length) return false;
-          pool[0].target.activate();
+          const picked = resolveWheelPick(svgEl, clientX, clientY);
+          if (picked === "none") return false;
           hideDesktopLoupe();
           return true;
         }
@@ -5608,11 +6057,6 @@
           loupeEl.addEventListener("click", function (e) {
             e.preventDefault();
             e.stopPropagation();
-            if (lastDeskHover) {
-              lastDeskHover.activate();
-              hideDesktopLoupe();
-              return;
-            }
             const mapped = loupeClickToClient(e.clientX, e.clientY);
             if (!mapped) return;
             activateFromLoupePoint(mapped.clientX, mapped.clientY, mapped.svgEl);
@@ -5725,6 +6169,11 @@
             if (typeof wheelPickState.clearDeskLoupeDelay === "function") {
               wheelPickState.clearDeskLoupeDelay();
             }
+            if (svgEl.contains(e.target)) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              resolveWheelPick(svgEl, e.clientX, e.clientY);
+            }
           },
           true,
         );
@@ -5747,6 +6196,119 @@
           closeHeaderDropdown(document.getElementById("settings-dropdown"));
           toggleHeaderDropdown(document.getElementById("profile-dropdown"));
         });
+
+      // Move one highlight behind the options, independent of the menu scale.
+      for (const menu of document.querySelectorAll("#settings-dropdown, #profile-dropdown")) {
+        const clear = () => menu.classList.remove("tracking-option");
+        function highlight(row) {
+          menu.style.setProperty("--row-top", row.offsetTop + "px");
+          menu.style.setProperty("--row-height", row.offsetHeight + "px");
+          if (!menu.classList.contains("tracking-option")) {
+            // Start at the first hovered row instead of sliding from the top.
+            void menu.offsetHeight;
+            menu.classList.add("tracking-option");
+          }
+        }
+        // Profile rows are rebuilt whenever the saved profiles change.
+        function trackOption(event) {
+          const row = event.target.closest(".dropdown-action-btn, .profile-item-row, .add-profile-btn");
+          if (row && !row.closest("#settings-submenu")) highlight(row);
+          else clear();
+        }
+        menu.addEventListener("scroll", clear);
+        menu.addEventListener("toggle", clear, true);
+        menu.addEventListener("pointerover", trackOption);
+        menu.addEventListener("focusin", trackOption);
+        menu.addEventListener("pointerleave", clear);
+        menu.addEventListener("focusout", event => {
+          if (!menu.contains(event.relatedTarget) && !menu.matches(":hover")) clear();
+        });
+      }
+
+      const houseToggle = document.getElementById("house-system-toggle");
+      let changingHouses = false;
+      function visibleChartPanel() {
+        const view = document.body.classList.contains("observatory")
+          ? document.querySelector(".chart-sidebar")?.dataset.view : "wheel";
+        return document.getElementById(view === "placements" ? "chart-table-details" :
+          view === "aspects" ? "obs-aspects" : "chart-wheel-container");
+      }
+      async function fadeHousePanel(panel, direction) {
+        if (!panel?.getAnimations || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const name = "chart-wheel-fade-" + direction;
+        panel.classList.add("house-switch-panel", name);
+        const animation = panel.getAnimations().find(a => a.animationName === name);
+        if (animation) await animation.finished.catch(() => {});
+      }
+      function clearHouseFade(panel) {
+        panel?.classList.remove("house-switch-panel", "chart-wheel-fade-out", "chart-wheel-fade-in");
+      }
+      houseToggle.addEventListener("click", async event => {
+        const button = event.target.closest("[data-house]");
+        if (!button || savingPreferences || button.getAttribute("aria-pressed") === "true") return;
+        const profile = getActiveProfile();
+        if (!profile || changingHouses || profileHasUnknownBirthTime(profile)) return;
+        const id = profile.id;
+        const generation = currentProfileWriteGeneration(id);
+        const houseSystem = button.dataset.house;
+        changingHouses = true;
+        let fadingPanel;
+        setPreferenceSlider(houseToggle, Number(houseSystem === "equal"));
+        quickPreferences.disabled = true;
+        preferenceStatus.textContent = "Updating houses…";
+        try {
+          const { chartData } = await fetchBirthChartForProfile({ ...profile, houseSystem });
+          if (getActiveProfileId() === id) {
+            fadingPanel = visibleChartPanel();
+            await fadeHousePanel(fadingPanel, "out");
+          }
+          const profiles = getChartProfiles();
+          const target = profiles.find(p => p.id === id);
+          if (!target || currentProfileWriteGeneration(id) !== generation ||
+              chartKeyForProfile(target) !== chartKeyForProfile(profile)) {
+            throw new Error("The profile changed. Please try again.");
+          }
+          const before = profile.birthChartData?.planets || {};
+          const moved = Object.entries(chartData.planets).filter(([key, point]) =>
+            before[key]?.house && before[key].house !== point.house &&
+            (profileChartSystem(profile) !== "traditional" || TRADITIONAL_PLANET_KEYS.includes(key)));
+          const example = moved.length
+            ? " Your " + chartLabel(moved[0][0]) + " moved from house " + before[moved[0][0]].house +
+              " to house " + moved[0][1].house + "."
+            : "";
+          const notice = (houseSystem === "equal"
+            ? "Switched to Equal houses. Each house spans 30° from your Ascendant."
+            : "Switched to Placidus. Your Midheaven marks the 10th house cusp.") + example;
+          Object.assign(target, { houseSystem, birthChartData: chartData, routingState: null,
+            chartSummary: null, pendingFollowUps: [] });
+          const last = target.conversationHistory?.at(-1);
+          if (last?.role === "assistant") last.settingsAfter = notice;
+          setChartProfiles(profiles);
+          invalidateProfileWrites(id);
+          if (getActiveProfileId() !== id) return;
+          cancelPendingChipReveal();
+          cancelOutgoingChatMotion();
+          hideSpinner();
+          const pending = pendingReadings.get(id);
+          if (pending?.generation === generation && !messageInput.value.trim()) {
+            messageInput.value = pending.message;
+            resizeMessageInput();
+          }
+          chatMessages.querySelectorAll(".follow-up-suggestions").forEach(el => el.remove());
+          clearHouseFade(fadingPanel);
+          fadingPanel = visibleChartPanel();
+          renderChartWheel(chartData);
+          showReadingNotice(chatMessages, notice, true);
+          await fadeHousePanel(fadingPanel, "in");
+        } catch (err) {
+          alert("Could not switch houses. " + err.message);
+        } finally {
+          clearHouseFade(fadingPanel);
+          changingHouses = false;
+          preferenceStatus.textContent = "";
+          syncPreferences();
+        }
+      });
 
       // Settings dropdown toggle
       document
@@ -5776,26 +6338,6 @@
           openAddProfileModalForAdd();
         });
 
-      document
-        .getElementById("asteroid-select-all")
-        .addEventListener("click", () => {
-          const allOn =
-            selectedAsteroidsFromForm().length === ASTEROID_KEYS.length;
-          setAsteroidCheckboxes(allOn ? [] : ASTEROID_KEYS.slice());
-        });
-      ASTEROID_KEYS.forEach((key) => {
-        const el = document.getElementById("asteroid-" + key);
-        if (el) el.addEventListener("change", syncAsteroidSelectAllButton);
-      });
-      const chartSystemToggle = document.getElementById("chart-system-toggle");
-      if (chartSystemToggle) {
-        chartSystemToggle.addEventListener("click", function (e) {
-          const btn = e.target.closest("[data-system]");
-          if (!btn) return;
-          setFormChartSystem(btn.getAttribute("data-system"));
-        });
-      }
-
       // Add profile cancel and overlay → hide modal, reset edit mode
       document
         .getElementById("add-profile-cancel")
@@ -5820,62 +6362,170 @@
           }
         });
 
-      // Profile preferences (in Settings dropdown): open modal, load memory, save
-      document
-        .getElementById("settings-profile-preferences-btn")
-        .addEventListener("click", () => {
-          closeHeaderDropdown(document.getElementById("settings-dropdown"));
-          const mem = getActiveProfileMemory();
-          document.getElementById("profile-memory-mode").value =
-            mem.preferredMode || "beginner";
-          const flags = mem.sensitivityFlags || [];
-          document.getElementById("pref-softer").checked = flags.some((f) =>
-            /softer/i.test(f),
-          );
-          document.getElementById("pref-strengths").checked = flags.some((f) =>
-            /strength/i.test(f),
-          );
-          document
-            .getElementById("profile-preferences-modal")
-            .classList.remove("hidden");
-        });
-      document
-        .getElementById("profile-preferences-cancel")
-        .addEventListener("click", () => {
-          document
-            .getElementById("profile-preferences-modal")
-            .classList.add("hidden");
-        });
-      document
-        .getElementById("profile-preferences-modal")
-        .addEventListener("click", (e) => {
-          if (e.target.id === "profile-preferences-modal")
-            e.target.classList.add("hidden");
-        });
-      document
-        .getElementById("profile-preferences-save")
-        .addEventListener("click", () => {
-          const mode = document.getElementById("profile-memory-mode").value;
-          const sensitivityFlags = [];
-          if (document.getElementById("pref-softer").checked)
-            sensitivityFlags.push("softer language");
-          if (document.getElementById("pref-strengths").checked)
-            sensitivityFlags.push("focus on strengths");
-          const profiles = getChartProfiles();
-          const id = getActiveProfileId();
-          const idx = profiles.findIndex((p) => p.id === id);
-          if (idx !== -1) {
-            const mem = profiles[idx].memory || getDefaultProfileMemory();
-            mem.preferredMode = mode;
-            mem.sensitivityFlags = sensitivityFlags;
-            profiles[idx].memory = mem;
-            setChartProfiles(profiles);
+      let savingPreferences = false;
+      const quickPreferences = document.getElementById("quick-preferences");
+      const preferenceStatus = document.getElementById("preference-status");
+      const levelSlider = document.getElementById("profile-memory-mode");
+      const settingsMenu = document.getElementById("settings-dropdown");
+      const submenu = document.getElementById("settings-submenu");
+      const backToSettings = document.getElementById("settings-back");
+      const categories = [...settingsMenu.querySelectorAll("button[aria-controls]")];
+      function closeSubmenu(restoreFocus = false) {
+        const selected = settingsMenu.querySelector("button[aria-expanded=true]");
+        if (selected) selected.setAttribute("aria-expanded", "false");
+        submenu.hidden = true;
+        if (restoreFocus) selected?.focus();
+      }
+      categories.forEach(button => {
+        button.addEventListener("click", () => {
+          const wasOpen = button.getAttribute("aria-expanded") === "true";
+          closeSubmenu();
+          if (wasOpen) return;
+          syncPreferences();
+          const panel = button.getAttribute("aria-controls");
+          for (const category of categories) {
+            const id = category.getAttribute("aria-controls");
+            document.getElementById(id).hidden = id !== panel;
           }
-          document
-            .getElementById("profile-preferences-modal")
-            .classList.add("hidden");
-          syncChatDisclaimers(getActiveProfile());
+          quickPreferences.hidden = panel === "appearance-options";
+          button.setAttribute("aria-expanded", "true");
+          backToSettings.textContent = button.textContent;
+          submenu.style.setProperty("--submenu-top", Math.max(0,button.offsetTop - 8) + "px");
+          submenu.hidden = false;
+          submenu.scrollTop = 0;
+          backToSettings.focus({preventScroll:true});
         });
+      });
+      backToSettings.onclick = () => closeSubmenu(true);
+      settingsMenu.addEventListener("keydown", event => {
+        if (event.key !== "Escape") return;
+        event.stopPropagation();
+        if (!submenu.hidden) closeSubmenu(true);
+        else {
+          closeHeaderDropdown(settingsMenu);
+          document.getElementById("settings-dropdown-btn").focus();
+        }
+      });
+      function setPreferenceSlider(group, index) {
+        group.classList.toggle("second", index === 1);
+        group.classList.toggle("unavailable", index < 0);
+        [...group.children].forEach((button, i) => {
+          button.setAttribute("aria-pressed", String(i === index));
+        });
+      }
+      function syncPreferences() {
+        const profile = getActiveProfile();
+        quickPreferences.disabled = !profile || savingPreferences || changingHouses;
+        if (savingPreferences || changingHouses) return;
+        const mem = profile?.memory || {};
+        const selected = selectedAsteroidsFromProfile(profile);
+        const traditional = profileChartSystem(profile) === "traditional";
+        setAsteroidCheckboxes(selected);
+        setFormChartSystem(profileChartSystem(profile));
+        document.getElementById("asteroid-count").textContent = traditional ? "Off" : selected.length + " active";
+        document.getElementById("asteroid-off").hidden = !traditional;
+        setPreferenceSlider(levelSlider, mem.preferredMode === "advanced" ? 1 : 0);
+        const unavailable = !profile || profileHasUnknownBirthTime(profile);
+        document.getElementById("house-time-note").hidden = !unavailable;
+        for (const button of houseToggle.children) button.disabled = unavailable;
+        setPreferenceSlider(houseToggle, unavailable ? -1 : Number(houseSystemOf(profile) === "equal"));
+      }
+      for (const key of ASTEROID_KEYS) {
+        document.getElementById("asteroid-" + key).insertAdjacentHTML("afterend", finePositions.icon(key));
+      }
+      quickPreferences.addEventListener("change", event => {
+        if (event.target.matches('input[type="checkbox"]')) savePreferences();
+      });
+      quickPreferences.addEventListener("click", event => {
+        const btn = event.target.closest("button");
+        if (!btn || btn.disabled || btn.getAttribute("aria-pressed") === "true") return;
+        if (btn.dataset.system) setFormChartSystem(btn.dataset.system);
+        else if (btn.dataset.level) setPreferenceSlider(levelSlider, Number(btn.dataset.level === "advanced"));
+        else if (btn.id === "asteroid-select-all") {
+          setAsteroidCheckboxes(selectedAsteroidsFromForm().length === ASTEROID_KEYS.length ? [] : ASTEROID_KEYS);
+        } else return;
+        savePreferences();
+      });
+
+      async function savePreferences() {
+          if (savingPreferences || changingHouses) return;
+          const id = getActiveProfileId();
+          const original = profileById(id);
+          if (!original) return;
+          const selectedAsteroids = selectedAsteroidsFromForm();
+          const nextSystem = formChartSystem();
+          const previousSystem = profileChartSystem(original);
+          const previousAsteroids = selectedAsteroidsFromProfile(original);
+          const asteroidChange = JSON.stringify(selectedAsteroids.slice().sort()) !==
+            JSON.stringify(previousAsteroids.slice().sort());
+          const chartChange = asteroidChange || nextSystem !== previousSystem;
+          const generation = currentProfileWriteGeneration(id);
+          const mode = levelSlider.classList.contains("second") ? "advanced" : "beginner";
+          const modeChanged = mode !== (original.memory?.preferredMode || "beginner");
+          savingPreferences = true;
+          quickPreferences.disabled = true;
+          preferenceStatus.textContent = asteroidChange ? "Updating chart…" : "";
+          try {
+            const nextChart = asteroidChange
+              ? (await fetchBirthChartForProfile({ ...original, selectedAsteroids })).chartData
+              : original.birthChartData;
+            const profiles = getChartProfiles();
+            const idx = profiles.findIndex(p => p.id === id);
+            if (idx === -1 || currentProfileWriteGeneration(id) !== generation ||
+                chartKeyForProfile(profiles[idx]) !== chartKeyForProfile(original)) {
+              throw new Error("This profile changed while saving. Reopen preferences and try again.");
+            }
+            const updated = profiles[idx];
+            const changes = [];
+            if (modeChanged) changes.push(levelNotice(mode));
+            if (chartChange) {
+              const missing = nextSystem === "modern" && nextChart
+                ? selectedAsteroids.filter(key => !Number.isFinite(nextChart.asteroids?.[key]?.degree)) : [];
+              if (missing.length) throw new Error("No calculated position for " + missing.join(", ") + ".");
+              updated.chartSystem = nextSystem;
+              updated.birthChartData = nextChart;
+              // Keep the transcript, but never reuse evidence from the previous body set.
+              updated.routingState = null;
+              updated.chartSummary = null;
+              changes.push(chartNotice(previousSystem, nextSystem, previousAsteroids, selectedAsteroids));
+            }
+            updated.selectedAsteroids = selectedAsteroids;
+            updated.memory = { ...(updated.memory || getDefaultProfileMemory()), preferredMode: mode };
+            const interrupted = pendingReadings.get(id);
+            if (changes.length) {
+              updated.pendingFollowUps = [];
+              const last = updated.conversationHistory?.at(-1);
+              if (last?.role === "assistant") last.settingsAfter = changes.join(" ");
+            }
+            profiles[idx] = updated;
+            if (chartChange || modeChanged) invalidateProfileWrites(id);
+            setChartProfiles(profiles);
+            if (getActiveProfileId() === id) {
+              if (changes.length) {
+                cancelPendingChipReveal();
+                cancelOutgoingChatMotion();
+                hideSpinner();
+                chatMessages.querySelectorAll(".follow-up-suggestions").forEach(el => el.remove());
+                if (interrupted?.generation === generation && !messageInput.value.trim()) {
+                  messageInput.value = interrupted.message;
+                  resizeMessageInput();
+                }
+                if (chatMessages.lastElementChild?.classList.contains("reading-level-notice")) {
+                  chatMessages.lastElementChild.remove();
+                }
+                showReadingNotice(chatMessages, changes.join(" "), true);
+              }
+              if (chartChange) applyActiveChartDisplayChange(original.birthChartData, nextChart, previousSystem, nextSystem);
+              syncChatDisclaimers(updated);
+            }
+          } catch (error) {
+            alert("Could not save preferences: " + error.message);
+          } finally {
+            savingPreferences = false;
+            preferenceStatus.textContent = "";
+            syncPreferences();
+          }
+      }
 
       document
         .getElementById("profile-birth-time-unknown")
@@ -5905,7 +6555,7 @@
           const [hours, minutes] = clockTimeOrNoon(birthTime);
           let coordinates;
           try {
-            coordinates = await getCoordinates(birthPlace);
+            coordinates = window.birthplacePicker?.coordinates(birthPlace) || await getCoordinates(birthPlace);
           } catch (err) {
             alert("Could not find location: " + err.message);
             return;
@@ -5918,8 +6568,10 @@
             d,
             coordinates.countryCode,
           );
-          const selectedAsteroids = selectedAsteroidsFromForm();
-          const selectedChartSystem = formChartSystem();
+          // Chart configuration is edited only in Profile preferences.
+          const editingProfile = editingProfileId ? profileById(editingProfileId) : null;
+          const selectedAsteroids = selectedAsteroidsFromProfile(editingProfile);
+          const selectedChartSystem = editingProfile ? profileChartSystem(editingProfile) : "modern";
           const requestData = {
             year: y,
             month: m,
@@ -5930,10 +6582,11 @@
             longitude: coordinates.longitude,
             timezone: timezone,
             asteroids: selectedAsteroids,
+            houseSystem: houseSystemOf(editingProfile),
             unknownBirthTime: timeUnknown,
           };
           try {
-            const response = await fetch(apiUrl("/api/birth-chart"), {
+            const response = await fetch(await apiUrl("/api/birth-chart"), {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(requestData),
@@ -5963,6 +6616,7 @@
                 profile.birthTime = birthTime;
                 profile.birthTimeUnknown = timeUnknown;
                 profile.birthPlace = birthPlace;
+                profile.birthLocation = coordinates;
                 profile.selectedAsteroids = selectedAsteroids;
                 const applied = applyProfileIdentitySave(
                   profile,
@@ -5999,6 +6653,8 @@
               if (active && active.id === idBeingEdited) {
                 if (identityChanged) {
                   cancelPendingChipReveal();
+                  cancelOutgoingChatMotion();
+                  hideSpinner();
                   renderConversation(getActiveProfile());
                 }
                 applyActiveChartDisplayChange(
@@ -6019,6 +6675,7 @@
               birthTime,
               birthTimeUnknown: timeUnknown,
               birthPlace,
+              birthLocation: coordinates,
               chartSystem: selectedChartSystem,
               selectedAsteroids,
               birthChartData,
@@ -6028,14 +6685,12 @@
                 preferredMode: "beginner",
                 lifeThemesDiscussed: [],
                 userGoals: [],
-                sensitivityFlags: [],
                 priorTopicsSummary: "",
               },
             };
             const profiles = getChartProfiles();
             profiles.push(newProfile);
             setChartProfiles(profiles);
-            setActiveProfileId(newProfile.id);
             document
               .getElementById("add-profile-modal")
               .classList.add("hidden");
@@ -6043,10 +6698,16 @@
             setBirthTimeUnknownUI(false);
             setFormChartSystem("modern");
             renderProfileDropdown();
-            switchToProfile(newProfile.id, {
-              fadeInAsteroids:
-                selectedChartSystem === "traditional" ? [] : selectedAsteroids,
-            });
+            if (
+              profileSwitchShouldApply(getActiveProfileId(), newProfile.id)
+            ) {
+              switchToProfile(newProfile.id, {
+                fadeInAsteroids:
+                  selectedChartSystem === "traditional"
+                    ? []
+                    : selectedAsteroids,
+              });
+            }
           } catch (err) {
             alert("Error: " + (err.message || "Could not add profile."));
           }
@@ -6059,9 +6720,15 @@
         e.stopPropagation();
         e.preventDefault();
         if (!getActiveProfile()) return;
-        closeHeaderDropdown(document.getElementById("profile-dropdown"));
+        closeHeaderDropdown(document.getElementById("settings-dropdown"));
+        if (personalMemory.needsChoice(getActiveProfile())) {
+          chatMessages.querySelector(".memory-choices button")?.focus();
+          return;
+        }
         const confirmed = window.confirm(
-          "Are you sure you want to clear this chat? This only clears the conversation for the current profile.",
+          getActiveProfile().memoryMode === "remember"
+            ? "Clear the chat and start a fresh reading? Your birth chart and saved personal memories will remain."
+            : "Clear the chat and all session memories for this profile? Your birth chart will remain.",
         );
         if (!confirmed) return;
         resetActiveProfileConversation();
@@ -6071,6 +6738,9 @@
       // Logout handler (in Settings dropdown)
       logoutSettingsBtn.addEventListener("click", () => {
         closeHeaderDropdown(document.getElementById("settings-dropdown"));
+        if (getChartProfiles().some(p => personalMemory.entries(p.memory || {}).length) &&
+            !window.confirm("Logging out clears all profiles, conversations and saved memories in this browser. Log out?")) return;
+        sessionStorage.removeItem(SESSION_READING_KEY);
         localStorage.clear();
         window.location.href = "landing.html";
       });
@@ -6085,6 +6755,9 @@
           messageInput.scrollHeight > maxPx ? "auto" : "hidden";
       }
 
+      messageInput.addEventListener("transitionend", (event) => {
+        if (event.propertyName === "flex-grow") resizeMessageInput();
+      });
       sendButton.addEventListener("click", handleSendMessage);
       messageInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && !e.shiftKey) {
@@ -6094,44 +6767,6 @@
       });
       messageInput.addEventListener("input", resizeMessageInput);
       resizeMessageInput();
-
-      // View Raw Data (in Settings dropdown) handler
-      viewRawDataSettingsBtn.addEventListener("click", () => {
-        const birthChartData = getActiveProfile()
-          ? getActiveProfile().birthChartData
-          : null;
-
-        if (!birthChartData) {
-          alert(
-            "No birth chart data available. Please send a message first to load your birth chart.",
-          );
-          return;
-        }
-        closeHeaderDropdown(document.getElementById("settings-dropdown"));
-
-        // Check if raw data display already exists
-        let rawDataDiv = document.getElementById("raw-data-display");
-
-        if (rawDataDiv) {
-          if (rawDataDiv.style.display === "none") {
-            rawDataDiv.style.display = "block";
-            viewRawDataSettingsBtn.textContent = "Hide Raw Data";
-          } else {
-            rawDataDiv.style.display = "none";
-            viewRawDataSettingsBtn.textContent = "View Raw Data";
-          }
-        } else {
-          rawDataDiv = document.createElement("div");
-          rawDataDiv.id = "raw-data-display";
-          rawDataDiv.className = "raw-data-display";
-          rawDataDiv.textContent = JSON.stringify(birthChartData, null, 2);
-          chatMessages.parentNode.insertBefore(
-            rawDataDiv,
-            chatMessages.nextSibling,
-          );
-          viewRawDataSettingsBtn.textContent = "Hide Raw Data";
-        }
-      });
 
       function formatBirthChartInfo(birthChart) {
         let info = "";
@@ -6161,6 +6796,10 @@
        * @param {string} query - The question about the chart element
        */
       function queryChartElement(query) {
+        if (personalMemory.needsChoice(getActiveProfile())) {
+          chatMessages.querySelector(".memory-choices button")?.focus();
+          return;
+        }
         const messageInput = document.getElementById("message-input");
         if (messageInput) {
           messageInput.value = query;
@@ -6205,24 +6844,6 @@
         wheelPickState.targets.push(target);
       }
 
-      function distPoint(x1, y1, x2, y2) {
-        return Math.hypot(x2 - x1, y2 - y1);
-      }
-
-      function closestOnSegment(px, py, x1, y1, x2, y2) {
-        const dx = x2 - x1;
-        const dy = y2 - y1;
-        const len2 = dx * dx + dy * dy;
-        if (len2 === 0) {
-          return { x: x1, y: y1, dist: distPoint(px, py, x1, y1) };
-        }
-        let t = ((px - x1) * dx + (py - y1) * dy) / len2;
-        t = Math.max(0, Math.min(1, t));
-        const x = x1 + t * dx;
-        const y = y1 + t * dy;
-        return { x, y, dist: distPoint(px, py, x, y) };
-      }
-
       function clientToWheelXY(svgEl, clientX, clientY) {
         const box = svgEl.getBoundingClientRect();
         const vb = svgEl.viewBox && svgEl.viewBox.baseVal;
@@ -6244,50 +6865,14 @@
         };
       }
 
-      function rankWheelPickHits(svgEl, clientX, clientY, lineLimit) {
+      function rankWheelPickHits(svgEl, clientX, clientY) {
         if (!svgEl || !wheelPickState.targets.length) return [];
         const { x, y } = clientToWheelXY(svgEl, clientX, clientY);
-        const hits = [];
-        const dead = wheelPickState.innerRadius * 0.7;
-        const lineR =
-          lineLimit != null ? lineLimit : wheelPickState.lineRadius;
-        for (const t of wheelPickState.targets) {
-          let dist;
-          let nearPt = null;
-          if (t.isLine) {
-            nearPt = closestOnSegment(x, y, t.x1, t.y1, t.x2, t.y2);
-            if (t.kind === "Aspect" && Math.hypot(nearPt.x, nearPt.y) < dead) {
-              continue;
-            }
-            dist = nearPt.dist;
-          } else {
-            dist = distPoint(x, y, t.x, t.y);
-            nearPt = { x: t.x, y: t.y, dist: dist };
-          }
-          const limit =
-            t.threshold != null && lineLimit == null
-              ? t.threshold
-              : t.isLine
-                ? lineR
-                : wheelPickState.pointRadius;
-          if (dist <= limit) {
-            hits.push({ target: t, dist: dist, near: nearPt });
-          }
-        }
-        hits.sort((a, b) => {
-          if (a.dist !== b.dist) return a.dist - b.dist;
-          const rank = { Planet: 0, Angle: 1, Aspect: 2, Sign: 3, House: 4 };
-          return (rank[a.target.kind] || 9) - (rank[b.target.kind] || 9);
+        return rankWheelTargets(wheelPickState.targets, x, y, {
+          deadRadius: wheelPickState.innerRadius * 0.7,
+          lineRadius: wheelPickState.lineRadius,
+          pointRadius: wheelPickState.pointRadius,
         });
-        const seen = new Set();
-        const unique = [];
-        for (const h of hits) {
-          const key = h.target.kind + "|" + h.target.query;
-          if (seen.has(key)) continue;
-          seen.add(key);
-          unique.push(h);
-        }
-        return unique;
       }
 
       function collectWheelPickHits(svgEl, clientX, clientY) {
@@ -6297,22 +6882,7 @@
       }
 
       function preferredHoverTarget(svgEl, clientX, clientY) {
-        const ranked = rankWheelPickHits(svgEl, clientX, clientY);
-        if (!ranked.length) return null;
-        const point = ranked.find(function (h) {
-          return (
-            !h.target.isLine &&
-            (h.target.kind === "Planet" ||
-              h.target.kind === "Sign" ||
-              h.target.kind === "House")
-          );
-        });
-        if (point) return point.target;
-        const angle = ranked.find(function (h) {
-          return h.target.kind === "Angle";
-        });
-        if (angle) return angle.target;
-        return ranked[0].target;
+        return wheelPickCandidates(rankWheelPickHits(svgEl, clientX, clientY))[0] || null;
       }
 
       function pickKey(t) {
@@ -6380,10 +6950,14 @@
       }
 
       function resolveWheelPick(svgEl, clientX, clientY) {
-        const ranked = rankWheelPickHits(svgEl, clientX, clientY);
-        if (!ranked.length) return "none";
-        if (ranked[0].target.askable === false) return "none";
-        ranked[0].target.activate();
+        const candidates = wheelPickCandidates(rankWheelPickHits(svgEl, clientX, clientY));
+        if (!candidates.length) return "none";
+        if (candidates.length > 1) {
+          showWheelPickMenu(candidates, clientX, clientY);
+          return "many";
+        }
+        hideWheelPickMenu();
+        candidates[0].activate();
         return "one";
       }
 
@@ -6503,19 +7077,31 @@
             wheelTipKey = key;
             wheelTipTimer = setTimeout(place, wheelProfile.tooltipDelayMs);
           }
+          let activeWheelHover = null;
+          function clearWheelHover() {
+            if (activeWheelHover && activeWheelHover.unhover) activeWheelHover.unhover();
+            activeWheelHover = null;
+          }
           container.onpointermove = function (e) {
             if (e.pointerType === "touch") return;
             if (wheelPickState.deskPark) {
+              clearWheelHover();
               hideWheelTooltip();
               return;
             }
             if (wheelPickState.menuEl && !wheelPickState.menuEl.hidden) {
+              clearWheelHover();
               hideWheelTooltip();
               return;
             }
             const svgEl = container.querySelector("svg");
             if (!svgEl) return;
             const target = preferredHoverTarget(svgEl, e.clientX, e.clientY);
+            if (target !== activeWheelHover) {
+              clearWheelHover();
+              activeWheelHover = target;
+              if (target && target.hover) target.hover();
+            }
             if (!target) {
               hideWheelTooltip();
               return;
@@ -6524,6 +7110,7 @@
           };
           container.onpointerleave = function (e) {
             if (e.relatedTarget && container.contains(e.relatedTarget)) return;
+            clearWheelHover();
             hideWheelTooltip();
           };
           const svgPad = isMobileChart ? 0 : wheelProfile.svgPad || 0;
@@ -6533,9 +7120,14 @@
           const width = drawSize + svgPad * 2;
           const height = width;
           // Zodiac surrounds houses: total radius, then house wheel, notch band, zodiac ring
-          const totalRadius =
-            (drawSize / 2 - wheelProfile.radiusInset) * 0.93;
-          const innerRadius = totalRadius * wheelProfile.innerFrac;
+          const baseRadius = (drawSize / 2 - wheelProfile.radiusInset) * 0.93;
+          // Widen outward first, reserving space for the angle labels and degrees.
+          const labelClearance = wheelProfile.angleLabelPadHorizon + 27;
+          const spareRadius = Math.max(0, width / 2 - baseRadius - labelClearance);
+          const totalRadius = isMobileChart
+            ? baseRadius + Math.min(wheelProfile.zodiacExpansion, spareRadius)
+            : width / 2 - labelClearance;
+          const innerRadius = baseRadius * wheelProfile.innerFrac;
           const zodiacBandHeight = wheelProfile.zodiacBand;
           const notchBandHeight = wheelProfile.notchBand;
           const houseOuterRadius =
@@ -6780,6 +7372,8 @@
               const displayDegree = chartToDisplayDegree(house.degree);
               const pos = getPosition(displayDegree, houseOuterRadius);
 
+              const houseHoverColor = [1, 4, 7, 10].includes(Number(house.number))
+                ? "#10b981" : "#ffb52e";
               // House cusp line (from inner circle to house outer edge)
               const innerPos = getPosition(displayDegree, innerRadius);
 
@@ -6794,18 +7388,6 @@
                 .attr("stroke-width", wheelProfile.houseHit)
                 .attr("opacity", 0)
                 .style("cursor", "pointer")
-                .on("mouseenter", function () {
-                  houseLine
-                    .attr("stroke-width", 3)
-                    .attr("opacity", 1)
-                    .attr("stroke", "#10b981");
-                })
-                .on("mouseleave", function () {
-                  houseLine
-                    .attr("stroke-width", 1.5)
-                    .attr("opacity", 1)
-                    .attr("stroke", chartHouseCusp);
-                })
                 .on("click", function () {
                   if (timeUnknown) return;
                   const houseSign = house.sign || "";
@@ -6843,18 +7425,6 @@
                 .attr("opacity", 1)
                 .attr("class", "house-line")
                 .style("cursor", "pointer")
-                .on("mouseenter", function () {
-                  d3.select(this)
-                    .attr("stroke-width", 3)
-                    .attr("opacity", 1)
-                    .attr("stroke", "#10b981");
-                })
-                .on("mouseleave", function () {
-                  d3.select(this)
-                    .attr("stroke-width", 1.5)
-                    .attr("opacity", 1)
-                    .attr("stroke", chartHouseCusp);
-                })
                 .on("click", function () {
                   if (timeUnknown) return;
                   const houseSign = house.sign || "";
@@ -6893,28 +7463,23 @@
                 .attr("font-weight", "200")
                 .text(house.number);
 
-              // Hover effects for house number
+              function setHouseHover(active) {
+                houseText
+                  .attr("font-size", (wheelProfile.houseNum + (active ? 4 : 0)) + "px")
+                  .attr("fill", active ? houseHoverColor : chartText)
+                  .attr("font-weight", "200");
+                houseLine
+                  .attr("stroke-width", active ? 3 : 1.5)
+                  .attr("opacity", 1)
+                  .attr("stroke", active ? houseHoverColor : chartHouseCusp);
+              }
+              for (const target of [houseHitArea, houseLine, houseGroup]) {
+                target
+                  .on("mouseenter", () => setHouseHover(true))
+                  .on("mouseleave", () => setHouseHover(false));
+              }
+
               houseGroup
-                .on("mouseenter", function () {
-                  houseText
-                    .attr("font-size", `${wheelProfile.houseNum + 4}px`)
-                    .attr("fill", "#10b981")
-                    .attr("font-weight", "200");
-                  houseLine
-                    .attr("stroke-width", 3)
-                    .attr("opacity", 1)
-                    .attr("stroke", "#10b981");
-                })
-                .on("mouseleave", function () {
-                  houseText
-                    .attr("font-size", `${wheelProfile.houseNum}px`)
-                    .attr("fill", chartText)
-                    .attr("font-weight", "200");
-                  houseLine
-                    .attr("stroke-width", 1.5)
-                    .attr("opacity", 1)
-                    .attr("stroke", chartHouseCusp);
-                })
                 .on("click", function () {
                   if (timeUnknown) return;
                   const houseSign = house.sign || "";
@@ -7111,7 +7676,7 @@
           const planetGlyphColor = chartText;
           const planetGroupsByName = {};
           const angleHighlightByName = {};
-          const PLANET_BUBBLE = 1.28;
+          const PLANET_BUBBLE = isMobileChart ? 1.28 : 1.28 * 1.1;
           const DEGREE_BUBBLE = 1.35;
           function bubbleTransform(el, scale) {
             const x = parseFloat(el.attr("x")) || 0;
@@ -7196,9 +7761,7 @@
           // ASC/MC aspects already live on architecture.angleAspects. Feed them
           // through the same line list instead of calculating them again.
           function aspectsForWheel() {
-            const list = Array.isArray(birthChart.aspects)
-              ? birthChart.aspects.slice()
-              : [];
+            const list = chartDisplayAspects(birthChart);
             if (timeUnknown) return list;
             const arch = isTraditionalDisplay()
               ? birthChart.architectureTraditional || birthChart.architecture
@@ -7266,6 +7829,7 @@
               uranus: "#4FD0E7",
               neptune: "#4166F5",
               pluto: "#8B008B",
+            northnode: "#86c9c1",
               chiron: "#C4B5FD",
               ceres: "#86EFAC",
               pallas: "#7DD3FC",
@@ -7279,7 +7843,7 @@
             const ASPECT_HIT_STROKE_BASE = wheelProfile.aspectHit;
             const ASPECT_HIT_STROKE_HOVER = wheelProfile.aspectHitHi;
 
-            // Build list, sort by chord length (short segments drawn first in DOM; overlay hit lines are appended later in reverse so shorter aspects stack on top for picking)
+            // Build list, sort by chord length for drawing. Picking uses geometric distance, not overlay stacking order.
             const aspectDrawList = [];
             wheelAspects.forEach((aspect) => {
               if (
@@ -7489,17 +8053,15 @@
 
               function aspectClickQuery() {
                 const planet1Name =
-                  aspect.planet1.charAt(0).toUpperCase() +
-                  aspect.planet1.slice(1);
+                  chartLabel(aspect.planet1);
                 const planet2Name =
-                  aspect.planet2.charAt(0).toUpperCase() +
-                  aspect.planet2.slice(1);
+                  chartLabel(aspect.planet2);
                 const aspectName = aspect.aspect.toLowerCase();
                 queryChartElement(
                   `${planet1Name} ${aspectName} ${planet2Name}`,
                 );
               }
-              const aspectQuery = `${aspect.planet1.charAt(0).toUpperCase()}${aspect.planet1.slice(1)} ${aspect.aspect.toLowerCase()} ${aspect.planet2.charAt(0).toUpperCase()}${aspect.planet2.slice(1)}`;
+              const aspectQuery = `${chartLabel(aspect.planet1)} ${aspect.aspect.toLowerCase()} ${chartLabel(aspect.planet2)}`;
               registerWheelPickTarget({
                 kind: "Aspect",
                 label: aspectQuery,
@@ -7534,10 +8096,8 @@
                   .text(
                     `${aspect.planet1} ${aspect.aspect} ${aspect.planet2} — click to ask about this aspect`,
                   );
-                hitArea
-                  .on("mouseenter", handleAspectEnter)
-                  .on("mouseleave", handleAspectLeave)
-                  .on("click", aspectClickQuery);
+                // Pointer feedback and activation are resolved geometrically
+                // at the wheel, not by whichever wide overlay is on top.
               });
             });
           }
@@ -7825,13 +8385,7 @@
               const icDisplayDegree = chartToDisplayDegree(icDegree);
               const icPos = getPosition(icDisplayDegree, houseOuterRadius);
               const innerIcPos = getPosition(icDisplayDegree, innerRadius);
-              const house4 =
-                birthChart.houses && birthChart.houses.find
-                  ? birthChart.houses.find(function (h) {
-                      return h && h.number === 4;
-                    })
-                  : birthChart.houses && birthChart.houses[3];
-              const icSign = house4 ? house4.sign || "" : "";
+              const icSign = Object.keys(CHART_TABLE_SIGN_ABBR)[Math.floor(icDegree / 30)];
               const icDM = formatDegreeDM(icDegree);
               addAngleLine(
                 icDisplayDegree,
@@ -7862,6 +8416,7 @@
             uranus: "#4FD0E7",
             neptune: "#4166F5",
             pluto: "#8B008B",
+            northnode: "#86c9c1",
             chiron: "#C4B5FD",
             ceres: "#86EFAC",
             pallas: "#7DD3FC",
@@ -7888,7 +8443,7 @@
             "neptune",
             "pluto",
           ];
-          const planetSymbolChars = {};
+          const planetSymbolChars = { northnode: CHART_TABLE_PLANET_CHARS.northnode };
           planetOrder.forEach((name, idx) => {
             planetSymbolChars[name] = String.fromCodePoint(
               planetSymbolCodes[idx],
@@ -8044,14 +8599,14 @@
                   })
                   .on("click", function () {
                     const planetDisplayName =
-                      planetName.charAt(0).toUpperCase() + planetName.slice(1);
+                      chartLabel(planetName);
                     const planetSign = planetData.sign || "";
                     queryChartElement(
                       `${planetDisplayName}${planetSign ? ` ${planetSign}` : ""}`,
                     );
                   });
                 const planetDisplayName =
-                  planetName.charAt(0).toUpperCase() + planetName.slice(1);
+                  chartLabel(planetName);
                 const planetQuery = `${planetDisplayName}${planetData.sign ? ` ${planetData.sign}` : ""}`;
                 registerWheelPickTarget({
                   kind: "Planet",
@@ -8105,97 +8660,6 @@
             container.innerHTML = `<div style="color: #ff6b6b; padding: 20px; text-align: center;">Error rendering chart wheel: ${error.message}<br><small>Check console for details</small></div>`;
           }
           clearChartTable();
-        }
-      }
-
-      // Add function to toggle raw chart data visibility
-      function toggleRawChartData(button) {
-        const container = button.parentElement;
-        let rawDataDiv = container.querySelector(".raw-chart-data");
-
-        if (!rawDataDiv) {
-          // Create raw data div if it doesn't exist
-          rawDataDiv = document.createElement("div");
-          rawDataDiv.className = "raw-chart-data";
-          rawDataDiv.style.display = "none";
-
-          const birthChart = JSON.parse(button.dataset.chart);
-          let rawData = "";
-
-          // Birth Data
-          rawData += "Birth Data:\n";
-          rawData += `Date: ${birthChart.birthData.date}\n`;
-          rawData += `Time: ${birthChart.birthData.time}\n`;
-          rawData += `Location: ${birthChart.birthData.location.latitude}°N, ${birthChart.birthData.location.longitude}°E (UTC${birthChart.birthData.location.timezone})\n\n`;
-
-          // Angular Points
-          rawData += "Angular Points:\n";
-          rawData += `Ascendant: ${birthChart.angles.ascendant.degree.toFixed(
-            2,
-          )}° ${birthChart.angles.ascendant.sign} (${
-            birthChart.angles.ascendant.element
-          })\n`;
-          rawData += `Midheaven: ${birthChart.angles.midheaven.degree.toFixed(
-            2,
-          )}° ${birthChart.angles.midheaven.sign} (${
-            birthChart.angles.midheaven.element
-          })\n\n`;
-
-          // Planetary Positions
-          rawData += "Planetary Positions:\n";
-          for (const [planet, data] of Object.entries(birthChart.planets)) {
-            rawData += `${
-              planet.charAt(0).toUpperCase() + planet.slice(1)
-            }: ${data.degree.toFixed(2)}° ${data.sign} (${data.element})`;
-            if (data.isRetrograde) rawData += " ℞";
-            rawData += ` - House ${data.house}\n`;
-          }
-          rawData += "\n";
-
-          if (
-            birthChart.asteroids &&
-            Object.keys(birthChart.asteroids).length
-          ) {
-            rawData += "Asteroids:\n";
-            for (const [name, data] of Object.entries(birthChart.asteroids)) {
-              rawData += `${
-                name.charAt(0).toUpperCase() + name.slice(1)
-              }: ${data.degree.toFixed(2)}° ${data.sign}`;
-              if (data.isRetrograde) rawData += " ℞";
-              rawData += ` - House ${data.house}\n`;
-            }
-            rawData += "\n";
-          }
-
-          // Houses
-          rawData += "Houses:\n";
-          birthChart.houses.forEach((house) => {
-            rawData += `House ${house.number}: ${house.degree.toFixed(2)}° ${
-              house.sign
-            } (${house.element})\n`;
-          });
-          rawData += "\n";
-
-          // Aspects
-          rawData += "Aspects:\n";
-          birthChart.aspects.forEach((aspect) => {
-            rawData += `${
-              aspect.planet1.charAt(0).toUpperCase() + aspect.planet1.slice(1)
-            } ${aspect.aspect} ${
-              aspect.planet2.charAt(0).toUpperCase() + aspect.planet2.slice(1)
-            } (${aspect.orb.toFixed(2)}° orb)\n`;
-          });
-
-          rawDataDiv.textContent = rawData;
-          container.appendChild(rawDataDiv);
-        }
-
-        if (rawDataDiv.style.display === "none") {
-          rawDataDiv.style.display = "block";
-          button.textContent = "Hide Raw Chart Data";
-        } else {
-          rawDataDiv.style.display = "none";
-          button.textContent = "View Raw Chart Data";
         }
       }
 
@@ -8255,5 +8719,6 @@
         removeSpinnerEl();
       }
     </script>
+    <script src="observatory.js"></script>
   </body>
 </html>

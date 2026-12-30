@@ -284,10 +284,10 @@ function test() {
         assert.ok(has(prompts.advanced, "STYLE REQUESTS OUTRANK THIS REGISTER"));
         assert.ok(has(prompts.beginner, "outranks the default register"));
         assert.ok(has(prompts.advanced, "outranks the default register"));
-        assert.ok(has(prompts.beginner, "SENSITIVITY PREFERENCES"));
-        assert.ok(has(prompts.advanced, "SENSITIVITY PREFERENCES"));
-        assert.ok(has(prompts.beginner, "Softer language"));
-        assert.ok(has(prompts.advanced, "Focus on strengths"));
+        assert.ok(!has(prompts.beginner, "SENSITIVITY PREFERENCES"));
+        assert.ok(!has(prompts.advanced, "SENSITIVITY PREFERENCES"));
+        assert.ok(!has(prompts.beginner, "Softer language"));
+        assert.ok(!has(prompts.advanced, "Focus on strengths"));
         assert.ok(has(prompts.beginner, aspectLens));
         assert.ok(has(prompts.advanced, aspectLens));
       },

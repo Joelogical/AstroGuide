@@ -29,8 +29,8 @@ function timedChart() {
     chartSystem: "modern",
     unknownBirthTime: false,
     angles: {
-      ascendant: { sign: "Capricorn", degree: 10 },
-      midheaven: { sign: "Libra", degree: 5 },
+      ascendant: { sign: "Capricorn", degree: 280 },
+      midheaven: { sign: "Libra", degree: 185 },
     },
     houses: [10, 40, 70, 100, 130, 160, 190, 220, 250, 280, 310, 340],
     planets: {

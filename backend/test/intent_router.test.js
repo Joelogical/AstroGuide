@@ -4,6 +4,7 @@ const {
   continuesEstablishedChartSubject,
   isVagueFollowUp,
   isEarlyCasualGate,
+  isClarificationOrDisagreement,
 } = require("../intent_router");
 const {
   isFactualQuestion,
@@ -20,6 +21,28 @@ function route(message, history) {
 }
 
 function test() {
+  [
+    "I disagree. Tell me more.",
+    "I disagree. How does that affect my relationships?",
+    "I disagree. Tell me about Venus.",
+  ].forEach(function (message) {
+    assert.equal(isClarificationOrDisagreement(message), false, message);
+  });
+  assert.equal(route("I disagree. Tell me about Venus.").explicitSubject, "venus");
+  [
+    "Tell me about my Saturn in Taurus.",
+    "Tell me more about my Sun in Capricorn.",
+    "Describe my Saturn in Taurus.",
+  ].forEach(function (message) {
+    assert.equal(isFactualQuestion(message), false, message);
+    assert.equal(answerFactualQuestion(message, timedChart()), null, message);
+    assert.equal(route(message).primaryIntent, "PLACEMENT", message);
+  });
+  ["What sign is Saturn in?", "Tell me what sign Saturn is in", "What house is Saturn in?", "Is Saturn retrograde?"].forEach(function (message) {
+    assert.equal(isFactualQuestion(message), true, message);
+    assert.equal(route(message).primaryIntent, "FACTUAL", message);
+    assert.ok(answerFactualQuestion(message, timedChart()), message);
+  });
   assert.equal(route("Tell me about myself").primaryIntent, "PERSONAL_SYNTHESIS");
   assert.equal(route("Tell me about my chart").primaryIntent, "CHART_ANALYSIS");
   assert.equal(

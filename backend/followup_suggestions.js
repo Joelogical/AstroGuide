@@ -1,3 +1,4 @@
+const { EVERYDAY, completionSettings } = require("./chat_models");
 /**
  * LLM-generated follow-up prompts: chart-grounded, varied, non-repetitive.
  * The model sets tone and wording; we only constrain format and safety.
@@ -180,17 +181,21 @@ async function generateFollowUpSuggestionsLLM(openai, params) {
     isGeneralQuestion = false,
     lastMode = "",
     preferredMode = "beginner",
+    exploration = false,
   } = params;
   const advanced = String(preferredMode || "").toLowerCase() === "advanced";
 
   if (!shouldOfferFollowUps(userMessage, assistantResponse)) {
     return [];
   }
+  // Keep the controls available when generation or evidence filtering leaves
+  // no chips. These actions assert no new chart facts and use existing routes.
+  const emptyResult = () => exploration ? ["Can you rephrase that?", "Tell me more"] : [];
 
-  const chartFacts = buildCompactChartFacts(birthChart);
-  const summaryStr = summarizeChartSummary(chartSummary);
+  const chartFacts = exploration ? "" : buildCompactChartFacts(birthChart);
+  const summaryStr = exploration ? "" : summarizeChartSummary(chartSummary);
   const excerpts = recentAssistantExcerpts(conversationHistory, 4);
-  const claims = claimsFromChart(birthChart);
+  const claims = exploration ? [] : claimsFromChart(birthChart);
   const modeNote = advanced
     ? lastMode === "portrait"
       ? "Last reply synthesized the person. Invite one more interaction among those factors (ruler, tight aspect, dispositor, configuration)."
@@ -265,6 +270,7 @@ Each line:
 If you only have one good question, return one.`;
 
   const userBlock = [
+    exploration ? "CONTINUATION RULE: Use only the latest assistant reply as the subject of these chips. Invite an example, explanation, or deeper look at that observation. Do not return to an older aspect or the initial dominant theme. Do not invent a reception, aspect, house relationship, or other chart fact that the latest reply did not establish." : "",
     claims.length
       ? `--- INTERNAL CLAIMS (through-line; write questions from these, do not quote them) ---\n${claims.map((c, i) => i + 1 + ". " + c).join("\n")}\n---`
       : "",
@@ -272,7 +278,7 @@ If you only have one good question, return one.`;
       ? advanced
         ? `--- NATIVE CHART FACTS (you MAY name placements and techniques) ---\n${chartFacts}\n---`
         : `--- NATIVE CHART FACTS (background only; do not name placements) ---\n${chartFacts}\n---`
-      : "--- NATIVE CHART FACTS: unavailable ---",
+      : exploration ? "--- The latest reply supplies the evidence for these suggestions. ---" : "--- NATIVE CHART FACTS: unavailable ---",
     summaryStr
       ? `--- STORED CHART SUMMARY ---\n${summaryStr}\n---`
       : "",
@@ -299,15 +305,13 @@ If you only have one good question, return one.`;
 
   try {
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
-      temperature: 0.95,
-      max_tokens: 280,
+      ...completionSettings(EVERYDAY, 280),
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: system },
         { role: "user", content: userBlock },
       ],
-    });
+    }, { timeout: 4000, maxRetries: 0 });
     const raw = completion.choices[0].message.content || "{}";
     const parsed = JSON.parse(raw);
     const arr = Array.isArray(parsed.suggestions)
@@ -321,6 +325,15 @@ If you only have one good question, return one.`;
         return s.replace(/\b[Mm]y\b/g, "your").replace(/\b[Mm]ine\b/g, "yours");
       })
       .filter((s) => s.length > 12 && s.length <= 180);
+    if (exploration) {
+      const bodies = /\b(sun|moon|mercury|venus|mars|jupiter|saturn|uranus|neptune|pluto)\b/gi;
+      const allowed = new Set((String(assistantResponse).toLowerCase().match(bodies) || []));
+      for (let i = cleaned.length - 1; i >= 0; i--) {
+        const names = cleaned[i].toLowerCase().match(bodies) || [];
+        if (names.some(name => !allowed.has(name)) ||
+            /\breception\b/i.test(cleaned[i]) && !/\breception\b/i.test(assistantResponse)) cleaned.splice(i, 1);
+      }
+    }
     const seen = new Set();
     const uniq = [];
     for (const s of cleaned) {
@@ -356,10 +369,10 @@ If you only have one good question, return one.`;
       return [picked[0]];
     }
     rememberChips(picked);
-    return picked;
+    return picked.length ? picked : emptyResult();
   } catch (err) {
     console.warn("[followup_suggestions] LLM error:", err.message);
-    return [];
+    return emptyResult();
   }
 }
 

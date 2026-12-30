@@ -1719,7 +1719,7 @@ function normalizeAspectName(name) {
 }
 
 const ASPECT_POINT =
-  "sun|moon|mercury|venus|mars|jupiter|saturn|uranus|neptune|pluto|chiron|ceres|pallas|juno|vesta|ascendant|asc|ac|midheaven|mc";
+  "sun|moon|mercury|venus|mars|jupiter|saturn|uranus|neptune|pluto|chiron|ceres|pallas|juno|vesta|north node|northnode|ascendant|asc|ac|midheaven|mc";
 
 const ANGLE_CLAIM = {
   ascendant: "how you meet the world and start things",
@@ -1728,6 +1728,7 @@ const ANGLE_CLAIM = {
 
 function canonicalAspectPoint(name) {
   const t = String(name || "").toLowerCase();
+  if (t === "north node") return "northnode";
   if (t === "asc" || t === "ac" || t === "ascendant") return "ascendant";
   if (t === "mc" || t === "midheaven") return "midheaven";
   return t;
@@ -1751,7 +1752,7 @@ function parseClickedAspect(message) {
   const t = String(message || "").toLowerCase();
   const points = ASPECT_POINT;
   const aspects =
-    "conjunction|conjunct|square|trine|opposition|opposite|sextile|quincunx|semisquare|sesquiquadrate";
+    "conjunction|conjunct|square|trine|opposition|opposite|sextile|semisextile|quincunx|semisquare|sesquiquadrate";
   let m = t.match(
     new RegExp(
       "\\b(" +

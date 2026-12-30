@@ -184,6 +184,38 @@ function formatActiveBodies(config) {
   );
 }
 
+function activeChartContext(chart, config) {
+  const positions = config.activeAsteroids.map(key => {
+    const point = chart?.asteroids?.[key];
+    if (!point?.sign) return BODY_LABELS[key] + ": position unavailable";
+    const house = config.canUseHouses && point.house ? ", house " + point.house : "";
+    return BODY_LABELS[key] + ": " + point.sign + house + (point.isRetrograde ? ", retrograde" : "");
+  });
+  return [
+    "CURRENT CHART: " + config.framework + ". Use the current chart for every follow-up. Earlier turns may refer to settings that no longer apply. Preserve the topic but reassess the evidence.",
+    config.allowOuterPlanets
+      ? "Consider relevant outer planet contacts. Give a concrete connection to an enabled asteroid when it bears on the question. Only use the following asteroid placements: " + (positions.join("; ") || "none") + "."
+      : "Use only the seven classical bodies. Explain the topic through classical rulers, their condition and aspects. Ignore earlier outer-planet and asteroid interpretations.",
+  ].join(" ");
+}
+
+function settingsAnswer(message, chart, config) {
+  const text = String(message).trim().toLowerCase();
+  if (/\b(?:what|which) (?:chart |astrology |reading )?(?:system|framework|mode|settings) (?:is|are|am)\b|\b(?:what|which) asteroids (?:are|do|have)\b.*\b(?:active|enabled|selected|included|using|on|added)\b|\b(?:are we|am i) (?:using |in )?(?:traditional|modern)\b/.test(text)) {
+    if (!config.allowOuterPlanets) return "You’re using Traditional. I’m reading the Sun, Moon, Mercury, Venus, Mars, Jupiter and Saturn. Outer planets and asteroids are off.";
+    const active = config.activeAsteroids.map(k => BODY_LABELS[k]);
+    return "You’re using Modern, including Uranus, Neptune and Pluto. " +
+      (active.length ? "Active asteroids: " + active.join(", ") + "." : "Asteroids are off.");
+  }
+  const match = text.match(/^(?:where is|what (?:sign|house) is|which (?:sign|house) is) (?:my |the )?(chiron|ceres|pallas|juno|vesta)(?: in| located| placed| in my chart)?[?.!]*$/);
+  if (!match) return null;
+  const key = match[1], point = chart?.asteroids?.[key];
+  if (!point?.sign) return "I don’t have a calculated position for " + BODY_LABELS[key] + ".";
+  return "Your " + BODY_LABELS[key] + " is in " + point.sign +
+    (config.canUseHouses && point.house ? ", house " + point.house : "") + "." +
+    (!config.canUseHouses && text.includes("house") ? " I need a birth time to determine the house." : "");
+}
+
 function isAsteroidName(name) {
   return ASTEROID_KEYS.indexOf(String(name || "").toLowerCase()) !== -1;
 }
@@ -227,6 +259,8 @@ module.exports = {
   applyActiveBodyView,
   unavailableBodyReply,
   formatActiveBodies,
+  activeChartContext,
+  settingsAnswer,
   isAsteroidName,
   resolveChatReading,
 };

@@ -4,6 +4,7 @@ const {
 const {
   calculateBirthChartAstrologyApi,
 } = require("./astrology_api_birth_chart");
+const { applyEqualHouses } = require("./house_system");
 const { applyUnknownBirthTimeOverlay } = require("./chart_format");
 
 async function calculateNatalChart(params) {
@@ -12,7 +13,13 @@ async function calculateNatalChart(params) {
     .toLowerCase();
 
   function finish(chart, engine) {
-    if (chart) chart.chartEngine = engine;
+    if (chart) {
+      chart.chartEngine = engine;
+      if (params.houseSystem === "equal" && chart.houseSystem !== "equal" && !params.unknownBirthTime) {
+        applyEqualHouses(chart);
+      }
+      chart.houseSystem = params.unknownBirthTime ? null : params.houseSystem || "placidus";
+    }
     if (chart && params && params.unknownBirthTime) {
       applyUnknownBirthTimeOverlay(chart);
     }

@@ -62,7 +62,12 @@ function test() {
   const openingCovered = opened.state.coverage.covered.slice();
   assert.ok(openingCovered.indexOf("placement") !== -1);
 
-  ["I disagree", "that's wrong", "I don't understand", "I disagree.", "That's wrong!"].forEach(
+  ["I disagree", "that's wrong", "I don't understand", "I disagree.", "That's wrong!",
+    "I disagree. Can you explain that more simply?",
+    "I don't understand, could you rephrase that?",
+    "That's wrong — please explain that again.",
+    "Can you explain that in simpler terms?",
+  ].forEach(
     function (message) {
       const repair = turn(
         birth,

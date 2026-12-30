@@ -7,6 +7,7 @@
 
 const { isFactualQuestion } = require("./factual_questions");
 const { isPredictionQuestion } = require("./prediction_guard");
+const { isBroadPersonalRequest, isUnscopedReadingContinuation } = require("./personal_request");
 const {
   detectLifeTopic,
   parseClickedAspect,
@@ -65,9 +66,18 @@ function hasAuthoritativeChartSelection(message) {
 function isClarificationOrDisagreement(message) {
   const t = normalizeUtterance(message);
   if (!t || hasAuthoritativeChartSelection(message)) return false;
-  return /^(what do you mean|what does that mean|can you clarify|could you clarify|please clarify|i dont understand|i do not understand|i dont get it|huh|come again|say that again|can you rephrase|i disagree|i dont agree|i do not agree|thats wrong|thats not right|that is wrong|that is not right|thats incorrect|i dont think so|that doesnt make sense|that does not make sense|no thats wrong|no thats not right)$/.test(
-    t,
-  );
+  // Treat a compound repair as one turn, but do not swallow an unrelated
+  // question or explicit request to explore a new subject/dimension.
+  const clauses = String(message || "")
+    .split(/[.!?;,:\u2014\u2013]+/)
+    .map(normalizeUtterance)
+    .filter(Boolean);
+  return clauses.length > 0 && clauses.every(function (clause) {
+    if (/^(what do you mean|what does that mean|can you clarify|could you clarify|please clarify|i dont understand|i do not understand|i dont get it|huh|come again|say that again|can you rephrase|i disagree|i dont agree|i do not agree|thats wrong|thats not right|that is wrong|that is not right|thats incorrect|i dont think so|that doesnt make sense|that does not make sense|no thats wrong|no thats not right)$/.test(clause)) {
+      return true;
+    }
+    return /^(?:(?:can|could|would) you )?(?:please )?(?:explain|clarify|rephrase|repeat)(?: (?:that|it))?(?: (?:again|more simply|more clearly|in simpler terms|in plain language|in everyday language|in everyday words))?$/.test(clause);
+  });
 }
 
 /**
@@ -140,6 +150,7 @@ function historySubjectResolution(conversationHistory) {
 }
 
 function isInheritableChartSubject(text) {
+  if (isBroadPersonalRequest(text)) return true;
   if (!text || isFactualQuestion(text) || isContextOnlyFollowUp(text)) return false;
   if (parseClickedAspect(text)) return true;
   if (isChartSpecificQuestion(text)) return true;
@@ -157,6 +168,7 @@ function storedSubject(validatedState) {
 }
 
 function effectiveQuestion(message, conversationHistory, validatedState) {
+  if (isBroadPersonalRequest(message)) return "Tell me about myself";
   if (!isContextOnlyFollowUp(message)) return message;
   const found = historySubjectResolution(conversationHistory);
   if (found.subject) return found.subject;
@@ -245,9 +257,15 @@ function routeChatIntent(input) {
   const priorConversation = historyBeforeCurrentTurn(message, history);
   const authoritative = hasAuthoritativeChartSelection(message);
   const validatedState = input && input.validatedState;
-  const questionForMode = authoritative
+  let questionForMode = authoritative
     ? message
     : effectiveQuestion(message, priorConversation, validatedState);
+  // A loaded chart can supply the missing broad-reading context after an
+  // initial display interpretation or legacy history/state loss. No chart
+  // is invented when this router is used without that explicit capability.
+  const loadedChartFallback = !!(input && input.chartAvailable && questionForMode === message &&
+    isUnscopedReadingContinuation(message) && !historySubjectResolution(priorConversation).blocked);
+  if (loadedChartFallback) questionForMode = "Tell me about myself";
   const inheritedIntent =
     !authoritative &&
     isContextOnlyFollowUp(message) &&
@@ -280,6 +298,7 @@ function routeChatIntent(input) {
   const prediction = isPredictionQuestion(message);
   return {
     primaryIntent: primaryIntent,
+    loadedChartFallback,
     secondaryIntent: prediction ? "PREDICTION" : null,
     explicitSubject: explicitSubjectOf(message),
     inheritedIntent: inheritedIntent,
@@ -482,6 +501,7 @@ function isRepeatPrompt(currentMsg, history) {
 }
 
 module.exports = {
+  isContextOnlyFollowUp,
   routeChatIntent,
   isRepeatPrompt,
   isVagueFollowUp,

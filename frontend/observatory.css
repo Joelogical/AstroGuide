@@ -1,0 +1,271 @@
+@media(min-width:768px) {
+ body:not(.observatory) #chart-wheel-container {padding:10px}
+ body:not(.observatory) #chart-wheel-container > svg {width:100%;height:auto}
+}
+/* Optional desktop workspace. Classic remains the default. */
+.obs-only {display:none}
+@media(max-width:899px){#try-observatory{display:none}}
+@media(min-width:900px){
+ body.observatory {--bg:#080f22;--surface:#16233c;--surface-raised:#202f4b;--border:#344562;--accent:#f5ca7d;--accent-hover:#ffe2a4;--message-user:#324462;padding:0;margin:0;background:var(--bg)}
+ .observatory #main-container {display:grid;grid-template-columns:minmax(0,1.48fr) minmax(370px,1fr);grid-template-rows:100dvh;gap:0;width:100%;max-width:none;padding:0;margin:0}
+ .observatory .obs-only {display:flex}
+ .observatory #main-container .chart-sidebar,.observatory #main-container .chat-container {
+   grid-row:1;width:100%;height:100%;min-height:0;max-height:none;max-width:none;margin:0;position:relative;top:auto;border-radius:0;box-shadow:none;min-width:0}
+ .observatory #main-container .chart-sidebar {grid-column:1;padding:0 20px 18px;gap:0;overflow-y:auto}
+ .observatory #main-container .chat-container {grid-column:2;padding:0 20px 20px;border-left:1px solid var(--border)}
+ .observatory .chat-header {background:transparent;margin:0;padding:0;min-height:70px;border-radius:0}
+ .observatory .layout-toggle,.observatory .chart-table-summary {display:none}
+ .observatory .chat-header-controls {justify-content:space-between}
+ .observatory .profile-dropdown {left:0;right:auto;transform-origin:top left}
+ .observatory .chart-sidebar > .app-title {
+   display:flex;align-items:center;flex:0 0 70px;margin:0;padding-right:228px;
+   border-bottom:1px solid var(--border);font-size:1.2rem;font-weight:650;
+   letter-spacing:-.03em;color:var(--text);
+ }
+ .observatory #chart-identity {
+   flex:none;min-height:0;padding:10px 0 0;border-bottom:0;text-align:left;
+ }
+ .observatory #chart-identity-meta {white-space:normal;overflow-wrap:anywhere}
+ .observatory [data-view=wheel] #chart-wheel-container {
+   container-type:size;display:grid;place-items:center;
+   width:100%;min-height:260px;flex:1 1 0;
+ }
+ .observatory [data-view=wheel] #chart-wheel-container > svg {
+   width:min(100cqw,100cqh);height:auto;
+ }
+ .observatory #active-profile-name {max-width:clamp(64px,8vw,144px)}
+ .observatory .obs-tabs {
+   position:absolute;top:10px;right:20px;isolation:isolate;margin:0;
+   width:min(100%,212px);padding:3px;flex:none;border:1px solid #53627b;border-radius:28px;
+ }
+
+ .obs-tabs::before {
+   content:"";position:absolute;inset:3px auto 3px 3px;width:calc((100% - 6px)/3);
+   border-radius:24px;background:var(--accent);pointer-events:none;
+   transform:translateX(calc(var(--slide,0) * 100%));
+ }
+ .obs-tabs button {
+   position:relative;flex:1 1 0;min-width:0;border:0;background:none;cursor:pointer;
+   padding:0;height:42px;display:grid;place-items:center;color:var(--text);border-radius:24px;
+ }
+ .obs-tabs .obs-ink {
+   position:absolute;inset:3px;display:grid;grid-template-columns:repeat(3,1fr);
+   place-items:center;pointer-events:none;color:#091127;--icon-bg:var(--accent);
+   clip-path:inset(0 calc((2 - var(--slide,0)) * 100% / 3) 0 calc(var(--slide,0) * 100% / 3) round 24px);
+ }
+ .obs-tabs svg {pointer-events:none}
+ .obs-tabs button:focus-visible,.aspect-layout button:focus-visible {outline:2px solid var(--text);outline-offset:2px}
+ @media(prefers-reduced-motion:no-preference) {
+   .obs-tabs,.aspect-layout {--slide-motion:450ms cubic-bezier(.22,1,.36,1)}
+   .obs-tabs::before,.aspect-layout::before {transition:transform var(--slide-motion)}
+   .obs-tabs .obs-ink,.aspect-layout .obs-ink {transition:clip-path var(--slide-motion)}
+ }
+ .observatory #chart-wheel-container {width:min(100%,max(260px,calc(100dvh - 96px)));margin:auto;flex:none;padding:0;background:transparent}
+ .observatory #chart-wheel-container svg {max-width:100%;height:auto;background:transparent}
+ .observatory #chart-table-details,.observatory #obs-aspects {display:none}
+ .observatory .chart-sidebar:not([data-view=wheel]) #chart-wheel-container {position:absolute;visibility:hidden;pointer-events:none}
+ .observatory [data-view=placements] #chart-table-details,.observatory [data-view=aspects] #obs-aspects {display:block;flex:1;overflow:auto;margin:10px 0;max-height:none}
+ .observatory #chart-table-container {max-height:none;overflow:visible}
+ .observatory #chart-table-container:empty:before {content:"Select a profile with a birth chart to see placements."}
+ .observatory [data-view=aspects] #obs-aspects {
+   container-type:inline-size;display:flex;flex-direction:column;min-height:0;overflow:hidden;
+ }
+ .aspect-toolbar {flex:none}
+ .aspect-scroll {
+   flex:1;min-height:0;width:min(100%,560px);margin:0 auto 16px;
+   overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;
+   scrollbar-width:thin;scrollbar-color:#53627b transparent;
+   background:#131e31;border:1px solid #35445c;border-top:0;border-radius:0 0 16px 16px;
+ }
+ .aspect-table {
+   width:100%;margin:0;border-spacing:0;border:0;
+   background:#131e31;padding:0 18px 8px;text-align:left;color:var(--text);
+ }
+ .aspect-toolbar {
+   display:flex;align-items:center;justify-content:space-between;width:min(100%,560px);margin:6px auto 0;
+   text-align:left;font:600 22px "Segoe UI",sans-serif;letter-spacing:-.4px;
+   padding:18px 18px 10px;background:#131e31;border:1px solid #35445c;
+   border-bottom:0;border-radius:16px 16px 0 0;
+ }
+ .aspect-table th {position:sticky;top:0;z-index:4;background:#131e31;font:400 13px "Segoe UI",sans-serif;color:#bac7da;padding:10px 0;border-bottom:1px solid #59657a}
+ .aspect-table td {font:14px "Segoe UI",sans-serif;padding:10px 0;white-space:nowrap}
+ .aspect-table tbody tr + tr td {border-top:1px solid #344155}
+ .aspect-table :is(td,th):last-child {text-align:right;color:#bac7da;font-variant-numeric:tabular-nums}
+ .aspect-mark {display:inline-flex;vertical-align:middle;margin-right:9px;color:#f7efdd}
+ .aspect-link .aspect-mark {color:#c9b9ef}
+ .aspect-link svg {width:20px;height:20px}
+ .aspect-link[data-aspect=trine] .aspect-mark {color:#74adff}
+ .aspect-link[data-aspect=sextile] .aspect-mark {color:#81c2ff}
+ .aspect-link[data-aspect=conjunction] .aspect-mark {color:#fbc754}
+ .aspect-link[data-aspect=opposition] .aspect-mark {color:#ff7373}
+ .aspect-link[data-aspect=square] .aspect-mark {color:#fa8585}
+ @container (max-width:535px) {
+   .aspect-table {padding:0 10px 6px}
+   .aspect-toolbar {padding:14px 10px 6px}
+   .aspect-table td {font-size:13px}
+   .aspect-mark {margin-right:5px}
+   .aspect-mark svg {width:18px;height:18px}
+ }
+ .observatory #chat-messages {padding:12px 5px}
+ .observatory .message {font:16px/1.6 "Segoe UI",sans-serif}
+ .observatory .message.user-message {border-radius:16px;border-color:#475879}
+ .observatory .input-container {margin-top:16px}
+ /* Use the final composer size even before the saved panel is restored. */
+ .restoring-observatory #message-input,
+ .observatory #message-input {
+   flex:1 1 0%;border-radius:24px;background:#101c31;border-color:#52637e;
+   padding:12px 18px;transition-property:border-color;transition-duration:180ms;
+ }
+ .restoring-observatory #message-input {transition:none}
+ .observatory #send-button {border-radius:24px;min-height:46px}
+ .observatory .follow-up-chip {border-radius:24px}
+}
+
+.observatory .fine-positions {
+  width:min(100%, 480px);
+  margin:10px auto 24px;
+  padding:20px clamp(12px,1.5vw,22px) 10px;
+  border:1px solid #35445c;
+  border-radius:16px;
+  background:#131e31;
+}
+.fine-positions h3 {font:600 23px/1.2 "Segoe UI",sans-serif;letter-spacing:-.4px;margin:0 0 12px}
+.fine-positions .chart-table :is(th,td) {
+  padding:11px 0;
+  border-color:#344155;
+  font:400 15px/1.4 "Segoe UI",sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+.fine-positions .chart-table th {font-size:13px;color:#bac7da;border-color:#59657a}
+.fine-positions .chart-table .col-longitude {text-align:left}
+.fine-positions .chart-table .col-house {width:48px;color:var(--text)}
+.fine-positions .chart-table tr:last-child td {border-bottom:0}
+.fine-positions svg {vertical-align:middle;margin-right:9px;color:#f7efdd}
+.fine-positions .col-longitude svg {width:19px;height:19px}
+@media(max-width:1000px) {
+  .fine-positions .chart-table td {font-size:14px}
+  .fine-positions svg {margin-right:5px}
+}
+
+
+.observatory #main-container .chart-sidebar[data-view=placements] {padding-bottom:10px}
+.observatory [data-view=placements] #chart-table-details {min-height:0;margin:10px 0 0}
+.observatory #chart-table-details::details-content {height:100%}
+.observatory [data-view=placements] #chart-table-container {
+  container-type:inline-size;display:flex;flex-direction:column;height:100%;padding:0;
+}
+
+.placement-grid {
+  display:grid;grid-template-columns:minmax(0,1fr) calc((100% - 14px) / 2.55);
+  gap:clamp(22px, calc(4.4dvh - 5.5px), 33px);align-items:stretch;width:min(100%,820px);margin:0 auto;
+  flex:0 0 auto;grid-template-rows:auto auto;
+}
+.observatory .placement-grid .fine-positions {width:100%;margin:0;padding:10px 14px 6px}
+.placement-grid .fine-positions:not(.fine-angles) {
+  display:grid;grid-template-rows:auto 1fr;min-width:0;
+}
+.placement-grid h3 {margin-bottom:4px;font-size:20px}
+.placement-grid .chart-table {height:100%}
+.placement-grid .chart-table th {height:24px;padding:1px 0;font-size:12px}
+/* Reserve room for the chart header, table headings, gap and Angles. */
+.placement-grid {--row-count:12}
+.placement-grid:has(tbody tr:nth-child(13)) {--row-count:13}
+.placement-grid:has(tbody tr:nth-child(14)) {--row-count:14}
+.placement-grid:has(tbody tr:nth-child(15)) {--row-count:15}
+.placement-grid:has(tbody tr:nth-child(16)) {--row-count:16}
+.placement-grid .chart-table td {
+  height:clamp(24px, min(calc(4.95dvh - 3.3px + 7px / var(--row-count)), calc((100dvh - 333px) / var(--row-count))), calc(36.85px + 7px / var(--row-count)));
+  padding:0;font-size:13px;
+}
+.placement-grid .chart-table td svg {vertical-align:middle}
+.placement-grid .chart-table .col-longitude {padding-left:clamp(5px, 1.5cqw, 12px)}
+.placement-grid .chart-table .col-house {text-align:center}
+.placement-grid .fine-houses .col-planet {width:28%;text-align:center}
+.placement-grid .fine-houses .chart-table .col-longitude {padding-left:clamp(12px, 3cqw, 24px)}
+.placement-grid .fine-angles {grid-column:1/-1;justify-self:center;max-width:620px}
+.fine-angles dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.fine-angles dl div {display:flex;align-items:center;gap:8px;padding:clamp(6px, 1dvh, 9px) 2px;position:relative}
+.fine-angles dl div::before {
+  content:"";position:absolute;top:0;left:0;right:0;height:1px;background:#344155;
+}
+/* The end cells each inset the rule by 1.5% of the full row. */
+.fine-angles dl div:nth-child(3n+1)::before {left:4.5%}
+.fine-angles dl div:nth-child(3n)::before {right:4.5%}
+.fine-angles .col-longitude svg {margin-right:4px}
+.fine-angles dt {color:#bac7da;font:600 11.5px "Segoe UI",sans-serif;margin-bottom:0;min-width:25px}
+.fine-angles dd {margin:0;white-space:nowrap;font:12.5px "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.placement-grid .asteroid-hint {margin-bottom:10px}
+@container (max-width:660px) {
+  .fine-angles dl div {gap:4px;flex-wrap:wrap;padding:5px 1px}
+  .placement-grid {gap:22px;grid-template-columns:minmax(0,1fr) calc((100% - 8px) / 2.6)}
+  .observatory .placement-grid .fine-positions {padding:8px 8px 4px}
+  .placement-grid h3 {font-size:19px}
+  .placement-grid .chart-table :is(td,th),.fine-angles dd {font-size:11.5px}
+  .placement-grid .chart-table .col-house {width:36px}
+  .placement-grid .chart-table td.col-longitude {white-space:normal;overflow-wrap:anywhere}
+  .placement-grid svg,.placement-grid .col-longitude svg {width:16px;height:16px;margin-right:4px}
+}
+
+.aspect-toolbar h3 {font:inherit}
+.aspect-layout {
+  display:flex;position:relative;isolation:isolate;border:1px solid #53627b;
+  border-radius:24px;padding:3px;letter-spacing:normal;
+}
+.aspect-layout::before {
+  content:"";position:absolute;inset:3px auto 3px 3px;width:calc((100% - 6px)/2);
+  border-radius:20px;background:#c4cbd5;pointer-events:none;
+  transform:translateX(calc(var(--slide,0) * 100%));
+}
+.aspect-layout button {
+  position:relative;display:grid;place-items:center;width:46px;height:30px;
+  padding:0;border:0;background:none;color:var(--text);cursor:pointer;border-radius:18px;
+}
+.aspect-layout .obs-ink {
+  position:absolute;inset:3px;display:grid;grid-template-columns:repeat(2,1fr);
+  place-items:center;pointer-events:none;color:#091127;
+  clip-path:inset(0 calc((1 - var(--slide,0)) * 50%) 0 calc(var(--slide,0) * 50%) round 20px);
+}
+#aspect-results {width:min(100%,560px);margin:auto}
+#aspect-results:not(:has(*)),.aspect-matrix {padding:0 14px 16px}
+.matrix-info {font:13px/1.6 "Segoe UI",sans-serif;color:#c6d3e6;padding:2px 4px 14px}
+.matrix-scroll {overflow:auto}
+.matrix-cells {
+  display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));
+  width:100%;max-width:calc(var(--count) * 54px);min-width:calc(var(--count) * 34px);margin:auto;
+}
+.matrix-cells > :is(div,button) {
+  display:flex;align-items:center;justify-content:center;flex-direction:column;
+  aspect-ratio:1;min-width:0;padding:0;border:1px solid #35445c;margin:0 -1px -1px 0;
+  color:var(--text);background:#101a2d;
+}
+.matrix-cells {padding:0 1px 1px 0}
+.matrix-cells .matrix-planet {background:#22314a;color:#f7efdd;border-radius:0 7px 0 0}
+.matrix-cells .matrix-planet.paired {background:#44536a;color:var(--accent)}
+.matrix-cells button {cursor:pointer;gap:1px}
+.matrix-cells .aspect-mark {margin:0}
+.matrix-cells .aspect-mark svg {width:17px;height:17px}
+.matrix-cells small {font:10px/1.1 "Segoe UI",sans-serif;color:#c6d3e6;font-variant-numeric:tabular-nums}
+.matrix-cells button:focus-visible {outline:1px solid var(--accent);outline-offset:-1px;z-index:1}
+.matrix-cells :is([data-aspect=semisextile],[data-aspect=quincunx]) .aspect-mark {color:#77d6ad}
+
+.aspect-rows,.matrix-cells,.placement-grid {position:relative; isolation:isolate}
+.aspect-rows tbody tr,.placement-grid [data-point] {position:relative}
+.aspect-rows .placement-ask,.placement-grid .placement-ask {
+  position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;border:0;
+  background:transparent;cursor:pointer;border-radius:6px;z-index:2;
+}
+.placement-ask:focus-visible {outline:2px solid var(--text);outline-offset:-2px}
+.placement-highlight,.placement-tip {position:absolute;top:0;left:0;pointer-events:none}
+.placement-highlight {
+  z-index:1;background:rgba(190,198,211,.18);border-radius:6px;opacity:0;
+}
+.placement-highlight.active {opacity:1}
+.placement-tip {
+  z-index:3;background:#27354b;color:#f1f4fa;padding:6px 10px;border:1px solid #53627b;
+  border-radius:7px;box-shadow:0 4px 12px #0004;font:12px/1.4 "Segoe UI",sans-serif;
+  width:max-content;max-width:100%;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .placement-highlight {transition:opacity 180ms ease}
+  .placement-highlight.active {transition:opacity 150ms ease,transform 250ms cubic-bezier(.22,1,.36,1),width 250ms ease,height 250ms ease}
+}

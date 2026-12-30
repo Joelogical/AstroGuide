@@ -57,6 +57,7 @@ function calculateBirthChartSwiss({
   longitude,
   timezone,
   asteroids,
+  houseSystem = "placidus",
 }) {
   const {
     julianDay,
@@ -70,7 +71,14 @@ function calculateBirthChartSwiss({
   const lat = parseFloat(latitude);
   const lon = parseFloat(longitude);
   const jd = localToJulianDay(year, month, day, hour, minute, timezone, julianDay);
-  const housesRaw = calculateHouses(jd, lat, lon, HouseSystem.Placidus);
+  const equal = houseSystem === "equal";
+  const housesRaw = calculateHouses(jd, lat, lon, equal ? HouseSystem.Equal : HouseSystem.Placidus);
+  let placidusCusps;
+  if (equal && Math.abs(lat) < 66.55) {
+    try {
+      placidusCusps = Array.from(calculateHouses(jd, lat, lon, HouseSystem.Placidus).cusps).slice(1, 13);
+    } catch { /* Equal houses still work where Placidus is unavailable. */ }
+  }
   const cusps = [];
   for (let i = 1; i <= 12; i++) {
     cusps.push(housesRaw.cusps[i]);
@@ -138,6 +146,8 @@ function calculateBirthChartSwiss({
   const mcSign = getSignFromDegree(housesRaw.mc);
 
   return {
+    houseSystem,
+    placidusCusps,
     birthData: {
       date: `${year}-${month}-${day}`,
       time: `${hour}:${minute}`,

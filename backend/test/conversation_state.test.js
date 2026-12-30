@@ -281,6 +281,21 @@ function test() {
   assert.equal(broad.primaryIntent, "CHART_ANALYSIS");
   assert.equal(broad.progressionEligible, true);
   assert.equal(broad.asked, "Tell me more");
+  // Whole-chart context survives a rolling history whose original request
+  // has fallen out. Assistant mentions of planets must not replace it.
+  let wholeState = conversationStateFromRoute(route("Tell me about my chart", [], null, birth), birth);
+  let wholeHistory = storeAfter([], "Tell me about my chart", "The overall chart combines several themes, including Saturn and Venus.");
+  for (let i = 0; i < 7; i++) {
+    const message = i % 2 ? "Can you rephrase that?" : "What else stands out in the overall picture?";
+    const wholeRoute = route(message, requestHistory(wholeHistory, message), wholeState, birth);
+    assert.equal(wholeRoute.primaryIntent, "CHART_ANALYSIS", "whole-chart turn " + i);
+    assert.equal(wholeRoute.questionForMode, "Tell me about my chart");
+    wholeState = nextConversationState(wholeRoute, birth, wholeState);
+    assert.ok(wholeState);
+    assert.equal(wholeState.intent, "CHART_ANALYSIS");
+    wholeHistory = storeAfter(wholeHistory, message, "The whole-chart pattern includes Saturn and Venus without selecting either as a new subject.");
+  }
+  assert.equal(wholeHistory.some(h => h.content === "Tell me about my chart"), false);
   const typedAspect = route(
     "What does Venus opposite Saturn mean in my chart?",
     [],

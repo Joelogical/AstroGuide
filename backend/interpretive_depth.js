@@ -1115,11 +1115,10 @@ function unique(list) {
 }
 
 function priorCovered(previous, identity) {
-  if (!previous || !previous.coverage || !identity) return [];
-  if (previous.coverage.subjectKey !== identity.key) return [];
-  if (previous.coverage.kind !== identity.kind) return [];
-  if (!Array.isArray(previous.coverage.covered)) return [];
-  return previous.coverage.covered.slice();
+  if (!previous || !identity) return [];
+  const match = [previous.coverage, ...(previous.recentCoverage || [])]
+    .find(item => item?.subjectKey === identity.key && item.kind === identity.kind);
+  return match?.covered.slice() || [];
 }
 
 function evidenceFor(catalog, ids) {
@@ -1376,7 +1375,9 @@ function selectInterpretiveDepth(input) {
     });
   }
   const text = normalizeAsk(question);
-  const asked = requestedDimension(identity.kind, residue(question, identity), isLabelLike(question));
+  // The Positions button includes the house as context, not a request to repeat it.
+  const placementClick = /^Interpret my [a-z]+ in [a-z]+ in house \d{1,2}\.$/i.test(question);
+  const asked = placementClick ? "" : requestedDimension(identity.kind, residue(question, identity), isLabelLike(question));
   const allowed = DIMENSIONS[identity.kind] || [];
   let turn = "initial";
   let presented = [];

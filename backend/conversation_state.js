@@ -2,19 +2,23 @@
  * Profile routing record for the active chart subject.
  * Built from routeChatIntent. Not model prose.
  * chartKey binds the record to the birth chart in the request.
- * coverage lists dimension ids assigned for that subject. It is replaced
- * when the subject changes and dropped when the chart key does not match.
+ * coverage tracks assigned dimensions. recentCoverage keeps up to 12 prior
+ * subjects for this chart, without storing conversation text.
  * Keep chartKeyFromChart in sync with the copy in frontend/index.html.
  */
 
+const { cleanTakeaways } = require("./reading_continuity");
 const { parseClickedAspect } = require("./chart_architecture");
 const { routeChatIntent } = require("./intent_router");
 const { sanitizeCoverage, subjectKeyFromState } = require("./interpretive_depth");
+const { isBroadPersonalRequest } = require("./personal_request");
+const { sanitizeExploration } = require("./chart_exploration");
 
 const SUPPORTED_INTENTS = {
   ASPECT: true,
   PLACEMENT: true,
   CHART_ANALYSIS: true,
+  PERSONAL_SYNTHESIS: true,
 };
 
 function identityPart(value) {
@@ -39,7 +43,7 @@ function chartKeyFromChart(chart) {
   const unknown =
     chart.unknownBirthTime || birth.unknownBirthTime ? "unknown-time" : "known-time";
   return [
-    system,
+    chart.houseSystem === "equal" ? system + ":equal" : system,
     unknown,
     identityPart(birth.date),
     identityPart(birth.time),
@@ -67,17 +71,43 @@ function sameAspect(left, right) {
   );
 }
 
+const MAX_RECENT = 12;
+function recentCoverage(raw, state, chart) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set([subjectKeyFromState(state)]);
+  const result = [];
+  for (const record of raw.slice(0, MAX_RECENT + 1)) {
+    const key = record?.subjectKey;
+    if (typeof key !== "string" || key.length > 80 || seen.has(key)) continue;
+    const value = key.slice(key.indexOf(":") + 1);
+    const subject = record.kind === "house" ? "house " + value : value.replace(/[-|]/g, " ");
+    const target = record.kind === "aspect"
+      ? { intent: "ASPECT", aspect: parseClickedAspect(subject) }
+      : { intent: "PLACEMENT", subject };
+    const checked = sanitizeCoverage(record, target, chart);
+    if (!checked?.covered.length) continue;
+    result.push(checked);
+    seen.add(key);
+    if (result.length === MAX_RECENT) break;
+  }
+  return result;
+}
+
 function withCoverage(state, raw, chart) {
+  if (state.aspect && Array.isArray(raw.linkedAspects)) {
+    state.linkedAspects = raw.linkedAspects.slice(0, 5).filter(id =>
+      typeof id === "string" && id.length <= 80 && /^[a-z]+\/[a-z]+\/[a-z]+$/.test(id));
+  }
+  const summaries = cleanTakeaways(raw?.takeaways);
+  if (summaries.length) state.takeaways = summaries;
+  const recent = recentCoverage(raw?.recentCoverage, state, chart);
+  if (recent.length) state.recentCoverage = recent;
+  const exploration = sanitizeExploration(raw && raw.exploration, chart);
+  if (exploration) state = { ...state, exploration };
   if (!raw || raw.coverage == null) return state;
   const coverage = sanitizeCoverage(raw.coverage, state, chart);
   if (!coverage) return state;
-  return {
-    subject: state.subject,
-    intent: state.intent,
-    aspect: state.aspect,
-    chartKey: state.chartKey,
-    coverage: coverage,
-  };
+  return { ...state, coverage };
 }
 
 function validateConversationState(raw, chart) {
@@ -88,6 +118,7 @@ function validateConversationState(raw, chart) {
   const subject = typeof raw.subject === "string" ? raw.subject.trim() : "";
   if (!subject || subject.length > 500) return null;
   if (!SUPPORTED_INTENTS[raw.intent]) return null;
+  if (raw.intent === "PERSONAL_SYNTHESIS" && !isBroadPersonalRequest(subject)) return null;
   const routed = routeChatIntent({ message: subject, history: [] });
   if (!routed || routed.primaryIntent !== raw.intent) return null;
   if (raw.intent === "ASPECT") {
@@ -121,6 +152,7 @@ function conversationStateFromRoute(route, chart) {
   if (!route || !SUPPORTED_INTENTS[route.primaryIntent]) return null;
   const subject = String(route.questionForMode || "").trim();
   if (!subject || subject.length > 500) return null;
+  if (route.primaryIntent === "PERSONAL_SYNTHESIS" && !isBroadPersonalRequest(subject)) return null;
   const chartKey = chartKeyFromChart(chart);
   if (!chartKey) return null;
   const checked = routeChatIntent({ message: subject, history: [] });
@@ -171,18 +203,25 @@ function coverageToStore(base, previous, depth) {
   return cloneCoverage(previous.coverage);
 }
 
-function nextConversationState(route, chart, previous, depth) {
+function nextConversationState(route, chart, previous, depth, exploration, thread) {
   const base = conversationStateFromRoute(route, chart);
   if (!base) return previous || null;
+  const ledger = sanitizeExploration(exploration && exploration.exploration || previous && previous.exploration, chart);
+  if (ledger) base.exploration = ledger;
   const coverage = coverageToStore(base, previous, depth);
-  if (!coverage) return base;
-  return {
-    subject: base.subject,
-    intent: base.intent,
-    aspect: base.aspect,
-    chartKey: base.chartKey,
-    coverage: coverage,
-  };
+  if (coverage) base.coverage = coverage;
+  if (base.aspect && thread?.linkedAspects) base.linkedAspects = thread.linkedAspects;
+  else if (route.inheritedIntent && sameAspect(base.aspect, previous?.aspect) && previous.linkedAspects) {
+    base.linkedAspects = previous.linkedAspects;
+  }
+  if (previous?.chartKey === base.chartKey) {
+    if (previous.takeaways?.length) base.takeaways = previous.takeaways;
+    const recent = [previous.coverage, ...(previous.recentCoverage || [])]
+      .filter(item => item?.covered.length && item.subjectKey !== subjectKeyFromState(base))
+      .slice(0, MAX_RECENT);
+    if (recent.length) base.recentCoverage = recent;
+  }
+  return base;
 }
 
 module.exports = {

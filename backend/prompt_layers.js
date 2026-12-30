@@ -58,41 +58,6 @@ function getUnknownBirthTimeRules() {
   );
 }
 
-function normalizeSensitivityFlags(flags) {
-  if (!Array.isArray(flags)) return [];
-  return flags
-    .map(function (f) {
-      return String(f || "").toLowerCase();
-    })
-    .filter(Boolean);
-}
-
-function getSensitivityRules(flags) {
-  const list = normalizeSensitivityFlags(flags);
-  if (!list.length) return "";
-  const softer = list.some(function (f) {
-    return /softer/.test(f);
-  });
-  const strengths = list.some(function (f) {
-    return /strength/.test(f);
-  });
-  if (!softer && !strengths) return "";
-  const lines = [
-    "SENSITIVITY PREFERENCES (you MUST follow these for every reply, including traditional-chart readings):",
-  ];
-  if (softer) {
-    lines.push(
-      "Softer language: Keep a warm, gentle tone. Be honest about tension without harsh, clinical, or alarming wording. Name hard patterns kindly.",
-    );
-  }
-  if (strengths) {
-    lines.push(
-      "Focus on strengths: Lead with what works and what they can rely on. Treat challenges as secondary, workable friction—not defects. Do not skip problems; do not center them.",
-    );
-  }
-  return lines.join("\n");
-}
-
 function getConfidenceWordingRules() {
   return getPromptSection("core.md", "confidence");
 }
@@ -307,7 +272,7 @@ function buildRuntimeContext(options) {
     out += "--- END STORED CHART SUMMARY ---\n\n";
   } else if (!topicMode && !aspectMode && !chartAnalysisMode) {
     out +=
-      "No stored chart summary yet. This is a storage slot, not a reply outline. If you learn something reusable about this person, you may call save_chart_summary with: personalitySummary, emotionalStyle, relationshipStyle, workStyle, strengths, blindSpots, recurringLifeThemes, timingTendencies (1-3 sentences each). Do not lengthen the reply in order to fill those fields.\n\n";
+      "No stored chart summary yet. Summary storage is not a reply outline. Answer only the current question in natural prose; never fill a personality, emotions, relationships, work, strengths, blind-spots, or timing checklist.\n\n";
   }
 
   if (hasPrioritized && prioritizedBlock && !thesisMode && !chartAnalysisMode) {
@@ -317,7 +282,7 @@ function buildRuntimeContext(options) {
       "\n--- END PRIORITIZED CHART POINTS ---\n\n";
   }
 
-  if (!thesisMode) {
+  if (!thesisMode || options.chartExploration) {
     out += chartAnalysisMode
       ? "--- CHART FACTS (geometry and placements – structural evidence only) ---\n"
       : "--- CHART FACTS (birth data – use for personalization) ---\n";
@@ -347,7 +312,7 @@ function buildRuntimeContext(options) {
 
 /**
  * Build profile memory block from profileMemory object (for use in runtime context).
- * @param {object} profileMemory - { preferredMode, lifeThemesDiscussed, userGoals, sensitivityFlags, priorTopicsSummary }
+ * @param {object} profileMemory - { preferredMode, lifeThemesDiscussed, userGoals, priorTopicsSummary }
  * @returns {string} Block text or ""
  */
 function buildProfileMemoryBlock(profileMemory, options) {
@@ -364,11 +329,6 @@ function buildProfileMemoryBlock(profileMemory, options) {
     Array.isArray(profileMemory.userGoals) && profileMemory.userGoals.length > 0
       ? profileMemory.userGoals.join(", ")
       : "none yet";
-  const sensitivity =
-    Array.isArray(profileMemory.sensitivityFlags) &&
-    profileMemory.sensitivityFlags.length > 0
-      ? profileMemory.sensitivityFlags.join(", ")
-      : "none";
   const priorSummary =
     profileMemory.priorTopicsSummary &&
     String(profileMemory.priorTopicsSummary).trim();
@@ -388,17 +348,11 @@ function buildProfileMemoryBlock(profileMemory, options) {
     "\n" +
     "Goals or interests they've shared: " +
     goals +
-    "\n" +
-    "Sensitivity preferences: " +
-    sensitivity +
-    (sensitivity !== "none"
-      ? " — treat these as hard constraints, not optional flavor."
-      : "") +
     "\n";
   if (priorSummary) block += "Prior topics summary: " + priorSummary + "\n";
   block +=
     "--- END PROFILE MEMORY ---\n\n" +
-    "Use PROFILE MEMORY when it bears on this question, so you do not repeat basics already established. Do not invent earlier discussions that are not recorded here or in the conversation. Do not recap the previous reply. Call update_profile_memory when they share new themes or goals.\n\n";
+    "Use PROFILE MEMORY when it bears on this question, so you do not repeat basics already established. Do not invent earlier discussions that are not recorded here or in the conversation. Do not recap the previous reply.\n\n";
 
   return block;
 }
@@ -495,7 +449,7 @@ function composeSystemContent(runtime) {
         : runtime && runtime.aspectMode
           ? [
               section("CORE", getSystemRules()),
-              section("ACTIVE INTENT", getAspectTurnRules(mode)),
+              section("ACTIVE INTENT", runtime.aspectInstruction || getAspectTurnRules(mode)),
               section("CONFIDENCE", getConfidenceWordingRules()),
               section("OUTPUT", getResponseTemplates()),
               section("DETERMINISTIC CONTEXT", buildRuntimeContext(runtime)),
@@ -533,17 +487,15 @@ function composeSystemContent(runtime) {
   if (runtime && runtime.predictionMode) {
     parts.splice(1, 0, section("PREDICTION", getPredictionQuestionRules()));
   }
-  const sensitivityRules = getSensitivityRules(
-    runtime && runtime.sensitivityFlags,
-  );
-  if (sensitivityRules) {
-    parts.splice(1, 0, section("CONSTRAINTS", sensitivityRules));
-  }
   const knowledgeBlock = buildAlanLeoKnowledgeBlock(runtime || {});
   if (knowledgeBlock) {
     parts.splice(parts.length - 1, 0, section("SOURCE KNOWLEDGE", knowledgeBlock));
   }
   const depth = runtime && runtime.interpretiveDepth;
+  if (!factualTurn && runtime && runtime.chartExploration) {
+    const active = parts.findIndex(part => part.startsWith("=== ACTIVE INTENT ==="));
+    parts[active] = section("ACTIVE INTENT", runtime.chartExploration.directive);
+  }
   if (depth && depth.directive) {
     parts.splice(parts.length - 1, 0, section("INTERPRETIVE DEPTH", depth.directive));
   }
@@ -562,7 +514,6 @@ module.exports = {
   getRegisterRules,
   getUnknownBirthTimeRules,
   getTraditionalChartRules,
-  getSensitivityRules,
   getNoPredictionRules,
   getPredictionQuestionRules,
   getConfidenceWordingRules,
